@@ -2,12 +2,15 @@
   "name": "edutrack",
   "private": true,
   "workspaces": [
-    "backend"
+    "backend",
+    "frontend"
   ],
   "scripts": {
     "dev": "npm run dev --workspace=edutrack-api",
+    "dev:frontend": "npm run dev --workspace=edutrack-web",
     "start": "npm run start --workspace=edutrack-api",
     "test": "npm test --workspace=edutrack-api",
-    "check": "npm run check --workspace=edutrack-api"
+    "check": "npm run check --workspace=edutrack-api",
+    "build": "npm run check --workspace=edutrack-api && npm run build --workspace=edutrack-web"
   }
 }

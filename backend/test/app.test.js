@@ -35,9 +35,21 @@ test('health endpoint is available without an authenticated session', async () =
 
 test('API routes reject missing Supabase bearer tokens', async () => {
   await withServer(async (baseUrl) => {
-    const response = await fetch(`${baseUrl}/api/me`);
-    assert.equal(response.status, 401);
-    assert.deepEqual(await response.json(), { error: 'A Supabase access token is required.' });
+    for (const path of [
+      '/api/me',
+      '/api/dashboard/summary',
+      '/api/students/123e4567-e89b-42d3-a456-426614174000',
+      '/api/faculty/123e4567-e89b-42d3-a456-426614174000',
+      '/api/timetable/123e4567-e89b-42d3-a456-426614174000',
+      '/api/faculty-attendance',
+      '/api/lesson-plans',
+      '/api/notifications',
+      '/api/assignments',
+    ]) {
+      const response = await fetch(`${baseUrl}${path}`);
+      assert.equal(response.status, 401);
+      assert.deepEqual(await response.json(), { error: 'A Supabase access token is required.' });
+    }
   });
 });
 

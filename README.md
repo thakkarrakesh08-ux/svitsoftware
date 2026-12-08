@@ -1,20 +1,23 @@
 # EduTrack
 
-EduTrack is a Flutter (Android and Web) college management client with an Express API and Supabase Auth/PostgreSQL. This repository started as a README-only checkout; there was no existing attendance source to reuse.
+EduTrack is a college management system with Flutter (Android and Web) and React (Web) clients, an Express API, and Supabase Auth/PostgreSQL.
 
-The current implementation completes the foundations for **Phases 1–3**:
+The repository now includes a React web portal alongside the existing Flutter app, with implementation spanning the requested phases where the current schema and configuration support it:
 
 - Normalized PostgreSQL schema, constraints, RPCs, immutable attendance records, audit history, and RLS.
 - Supabase email/password sign-in and role-based dashboards for Admin, Principal, HOD, and Faculty.
+- A React/Vite web portal with persistent Supabase sessions, protected role-aware navigation, Gujarati/English switching, and live dashboard summaries.
 - Department-scoped student master and faculty timetable views.
 - Lecture/date-wise attendance entry, roster completeness checks, status counts/filters, submit-and-lock, correction requests and reviews, and attendance reports.
+- Faculty attendance, lesson-plan submission/review/completion with audit history, department notifications with read/acknowledgement receipts, and internal class assignments.
+- PDF and Excel exports for attendance reports.
 
-Later phases (lesson plans, leave/proxy workflows, assignments/Classroom, warnings, push notifications, exports, and production deployment automation) are not implemented yet.
+Google Classroom OAuth, file uploads, student assignment submissions/receipts, leave/proxy workflows, push notifications, and production deployment automation remain unimplemented. These integrations require server-side OAuth/token storage, student identity mapping, or infrastructure not present in the repository; the app does not simulate them.
 
 ## Architecture
 
 ```text
-Flutter Web / Android
+React Web / Flutter Web / Android
   ├─ Supabase Auth (email/password; public anon key only)
   └─ HTTPS bearer token → Express API
        ├─ validates token with Supabase Auth getUser()
@@ -27,9 +30,11 @@ The backend and Flutter app do **not** use or contain a Supabase service-role ke
 ## Supabase setup
 
 1. Create a Supabase project and enable **Authentication → Providers → Email**. Disable public sign-ups; provision college users through the Supabase Dashboard or an administrator-controlled process.
-2. Apply the migration using either:
-   - Supabase Dashboard → **SQL Editor**: paste and run `supabase/migrations/202612080001_initial_schema.sql`; or
-   - Supabase CLI: link the project and run `supabase db push` (the CLI is not required by this repository).
+2. Apply migrations in order using either:
+   - Supabase Dashboard → **SQL Editor**: run migrations `202612080001` through `202612080006` in filename order; or
+   - Supabase CLI: link the project and run `supabase db push` (the CLI is not required by this repository; it applies all pending migrations).
+
+   Migrations 002–006 are additive. They add dashboard attendance summaries, scoped student updates, database-enforced timetable conflict checks, faculty attendance, lesson plans/notifications, and assignments. Report PDF/Excel exports run in the web client and do not require a separate migration.
 3. Copy the project URL and **anon/public** key from Project Settings → API. Never use the service-role key in the app or API.
 4. Create Auth users in Authentication → Users. For each user, copy the Auth user UUID. Add a department (skip for a college-wide Principal/Admin) and a profile from SQL Editor. Example provisioning statements:
 
@@ -85,9 +90,22 @@ Key endpoints:
 | Method | Path | Purpose |
 | --- | --- | --- |
 | GET | `/api/me` | Authenticated profile and role |
+| GET | `/api/dashboard/summary` | Role-scoped live dashboard metrics |
 | GET | `/api/classes`, `/api/subjects`, `/api/faculty` | RLS-scoped setup data |
 | GET / POST | `/api/students` | List a class roster / add a student |
+| PATCH | `/api/students/:id` | Update a student or deactivate the record |
 | GET / POST | `/api/timetable` | View or add timetable lectures |
+| PATCH / DELETE | `/api/timetable/:id` | Update or remove an unused timetable lecture |
+| PATCH | `/api/faculty/:id` | Update faculty employee number within RLS scope |
+| GET / POST | `/api/faculty-attendance` | Read role-scoped faculty attendance / mark own record |
+| GET / POST / PATCH | `/api/lesson-plans` | Draft, submit, and update faculty lesson plans |
+| POST | `/api/lesson-plans/:id/submit`, `/complete` | Submit a plan or complete an approved plan |
+| PATCH | `/api/lesson-plans/:id/review` | HOD/Principal/Admin approval or rejection |
+| GET | `/api/lesson-plans/:id/audit` | Read scoped lesson-plan workflow history |
+| GET / POST | `/api/notifications` | List notifications and send scoped announcements |
+| GET | `/api/notifications/unread-count` | Count unread receipts for the current user |
+| PATCH | `/api/notifications/:id/receipt` | Mark a notification read or acknowledged |
+| GET / POST / PATCH | `/api/assignments` | Create and manage class assignments |
 | POST | `/api/attendance/submit` | Submit a complete roster; locks the lecture/date |
 | GET | `/api/attendance/sessions` | View submitted sessions; accepts `from`, `to`, `timetable_id` |
 | GET | `/api/attendance/sessions/:id/records` | View locked attendance records |
@@ -98,6 +116,21 @@ Key endpoints:
 
 Attendance submission is a single database transaction. A unique timetable/date constraint prevents duplicate sessions; the RPC checks the assigned faculty and the exact active class roster. Only the correction-review RPC can modify a submitted status, and approval writes the original and new status to the audit table.
 
+## Run React Web
+
+Requires Node.js 20 or later and the backend environment described above. Copy `frontend/.env.example` to `frontend/.env`, then set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` to the same project URL and public anon key used by the backend. Keep `VITE_API_URL=/api`; Vite proxies these requests to `http://localhost:4000`. Never put a service-role key in the frontend.
+
+Start the backend and web client in separate terminals from the repository root:
+
+```bash
+npm run dev
+npm run dev:frontend
+```
+
+Open `http://localhost:5173`. Sign-in requires a real Supabase Auth account with an active `profiles` row; the portal does not use demo credentials. Implemented pages read live data from the authenticated backend and rely on Supabase RLS for department boundaries.
+
+The current profiles schema does not map student records to Supabase Auth users, so student submission/read receipts cannot be represented honestly yet. Google Classroom remains disconnected until server-side OAuth credentials and a secure token store are configured; no fake connection or Classroom-native read receipt is presented. Attachments also require a storage bucket and policies.
+
 ## Run Flutter
 
 Requires a current stable Flutter SDK with Android and/or Chrome tooling enabled.
@@ -105,7 +138,7 @@ Requires a current stable Flutter SDK with Android and/or Chrome tooling enabled
 ```bash
 cd flutter_app
 flutter pub get
-flutter run -d chrome \
+flutter run -d chrome --web-port 5174 \
   --dart-define=SUPABASE_URL=https://YOUR_PROJECT.supabase.co \
   --dart-define=SUPABASE_ANON_KEY=YOUR_ANON_KEY \
   --dart-define=EDUTRACK_API_URL=http://localhost:4000
@@ -147,6 +180,8 @@ Deploy the `backend/` directory to a Node.js 20+ host. Install with `npm ci`, st
 npm install
 npm run check
 npm test
+npm run build
+npm audit
 ```
 
 The backend tests cover request validation and authorization boundaries that can run without a project. A real Supabase project and provisioned role accounts are required to exercise database RLS, migrations, sign-in, and end-to-end workflows. Flutter/Dart and Supabase credentials were not present in the initial development environment, so Flutter builds and live-provider role tests must be run after following the setup steps above.
@@ -157,4 +192,4 @@ The backend tests cover request validation and authorization boundaries that can
 - User/profile provisioning and initial department/class/subject setup are administrator-operated through Supabase; the client does not expose self-signup or role changes.
 - Attendance reports honor the caller's row-level scope. Late counts as attended in the displayed student percentage; On Leave is excluded from that percentage's denominator.
 - Faculty can see students only for classes with an assigned timetable entry. HOD sees their own department; Principal/Admin have institution-wide access.
-- Push notifications, attachments, Google Classroom, leave/proxy, lesson plans, warnings, and PDF/Excel export remain later-phase work.
+- Google Classroom, file uploads/storage, student assignment submissions/receipts, leave/proxy workflows, push notifications, warning management, and production deployment automation remain unimplemented.

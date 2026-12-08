@@ -13,6 +13,7 @@ npm-debug.log*
 .flutter-plugins-dependencies
 .packages
 build/
+dist/
 .flutter-*
 
 # IDE / OS
