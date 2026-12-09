@@ -10,7 +10,7 @@ const blankMessage = { department_id: '', recipient_id: '', title: '', message: 
 export default function Notifications() {
   const { t } = useTranslation();
   const { user } = useAuth();
-  const canSend = ['admin', 'principal', 'hod'].includes(user?.role);
+  const canSend = ['university_admin', 'principal', 'hod'].includes(user?.role);
   const isHod = user?.role === 'hod';
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);

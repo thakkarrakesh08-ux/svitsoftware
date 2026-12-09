@@ -45,7 +45,12 @@ export default function Organization() {
     [department.name, department.code].some((value) => value.toLocaleLowerCase().includes(term))
   ));
   const visibleFaculty = faculty.filter((member) => (
-    [member.profiles.full_name, member.employee_number, departmentMap.get(member.profiles.department_id)?.name]
+    [
+      member.profiles.full_name,
+      member.employee_number,
+      ...(member.profiles.department_ids || [member.profiles.department_id])
+        .map((id) => departmentMap.get(id)?.name),
+    ]
       .some((value) => value?.toLocaleLowerCase().includes(term))
   ));
 
@@ -121,7 +126,8 @@ export default function Organization() {
                         </form>
                       ) : member.employee_number}
                     </td>
-                    <td>{departmentMap.get(member.profiles.department_id)?.name || '—'}</td>
+                    <td>{(member.profiles.department_ids || [member.profiles.department_id])
+                      .map((id) => departmentMap.get(id)?.name).filter(Boolean).join(', ') || '—'}</td>
                     <td>{editing !== member.profile_id && <button className="row-action" aria-label={t('edit')} onClick={() => startEdit(member)}><Pencil size={15} />{t('edit')}</button>}</td>
                   </tr>
                 ))}
@@ -146,7 +152,10 @@ export default function Organization() {
               <article className="department-card" key={department.id}>
                 <span className="department-icon"><Building2 size={18} /></span>
                 <div><b>{department.name}</b><span>{department.code}</span></div>
-                <small>{faculty.filter((member) => member.profiles.department_id === department.id).length} {t('facultyMembers')}</small>
+                <small>{faculty.filter((member) => (
+                  member.profiles.department_ids?.includes(department.id)
+                  || member.profiles.department_id === department.id
+                )).length} {t('facultyMembers')}</small>
               </article>
             ))}
           </div>

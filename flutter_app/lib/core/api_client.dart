@@ -8,6 +8,7 @@ class ApiClient {
 
   final String baseUrl;
   final SupabaseClient _supabase = Supabase.instance.client;
+  String? roleAssignmentId;
 
   Future<dynamic> get(String path, {Map<String, String>? query}) async {
     final uri = _uri(path, query: query);
@@ -43,7 +44,11 @@ class ApiClient {
   Future<Map<String, String>> _headers() async {
     final token = _supabase.auth.currentSession?.accessToken;
     if (token == null) throw StateError('Sign in to continue.');
-    return {'Authorization': 'Bearer $token', 'Content-Type': 'application/json'};
+    return {
+      'Authorization': 'Bearer $token',
+      'Content-Type': 'application/json',
+      if (roleAssignmentId != null) 'X-EduTrack-Role-Id': roleAssignmentId!,
+    };
   }
 
   dynamic _decode(http.Response response) {

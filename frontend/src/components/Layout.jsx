@@ -9,17 +9,17 @@ import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
 const items = [
-  { path: '/dashboard', key: 'dashboard', icon: LayoutDashboard, roles: ['admin', 'principal', 'hod', 'faculty'] },
-  { path: '/organization', key: 'organization', icon: Building2, roles: ['admin', 'principal', 'hod'] },
-  { path: '/students', key: 'students', icon: Users, roles: ['admin', 'principal', 'hod', 'faculty'] },
-  { path: '/timetable', key: 'timetable', icon: CalendarDays, roles: ['admin', 'principal', 'hod', 'faculty'] },
-  { path: '/student-attendance', key: 'studentAttendance', icon: ClipboardCheck, roles: ['admin', 'principal', 'hod', 'faculty'] },
-  { path: '/faculty-attendance', key: 'facultyAttendance', icon: UserCheck, roles: ['admin', 'principal', 'hod', 'faculty'] },
-  { path: '/lesson-plans', key: 'lessonPlans', icon: BookOpen, roles: ['admin', 'principal', 'hod', 'faculty'] },
-  { path: '/assignments', key: 'assignments', icon: FileText, roles: ['admin', 'principal', 'hod', 'faculty'] },
-  { path: '/notifications', key: 'notifications', icon: Bell, roles: ['admin', 'principal', 'hod', 'faculty'] },
-  { path: '/reports', key: 'reports', icon: ChartNoAxesCombined, roles: ['admin', 'principal', 'hod', 'faculty'] },
-  { path: '/settings', key: 'settings', icon: Settings, roles: ['admin', 'principal', 'hod'] },
+  { path: '/dashboard', key: 'dashboard', icon: LayoutDashboard, roles: ['university_admin', 'principal', 'hod', 'faculty', 'student'] },
+  { path: '/organization', key: 'organization', icon: Building2, roles: ['university_admin', 'principal', 'hod'] },
+  { path: '/students', key: 'students', icon: Users, roles: ['university_admin', 'principal', 'hod', 'faculty'] },
+  { path: '/timetable', key: 'timetable', icon: CalendarDays, roles: ['university_admin', 'principal', 'hod', 'faculty', 'student'] },
+  { path: '/student-attendance', key: 'studentAttendance', icon: ClipboardCheck, roles: ['university_admin', 'principal', 'hod', 'faculty'] },
+  { path: '/faculty-attendance', key: 'facultyAttendance', icon: UserCheck, roles: ['university_admin', 'principal', 'hod', 'faculty'] },
+  { path: '/lesson-plans', key: 'lessonPlans', icon: BookOpen, roles: ['university_admin', 'principal', 'hod', 'faculty'] },
+  { path: '/assignments', key: 'assignments', icon: FileText, roles: ['university_admin', 'principal', 'hod', 'faculty', 'student'] },
+  { path: '/notifications', key: 'notifications', icon: Bell, roles: ['university_admin', 'principal', 'hod', 'faculty'] },
+  { path: '/reports', key: 'reports', icon: ChartNoAxesCombined, roles: ['university_admin', 'principal', 'hod', 'faculty'] },
+  { path: '/settings', key: 'settings', icon: Settings, roles: ['university_admin', 'principal', 'hod'] },
 ];
 
 const roleLabels = {
@@ -27,6 +27,7 @@ const roleLabels = {
   hod: 'hod',
   faculty: 'faculty',
   admin: 'admin',
+  university_admin: 'universityAdmin',
 };
 
 function initials(name) {
@@ -40,7 +41,7 @@ function initials(name) {
 
 export default function Layout() {
   const { t, i18n } = useTranslation();
-  const { user, signOut } = useAuth();
+  const { user, memberships, selectMembership, signOut } = useAuth();
   const location = useLocation();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -141,6 +142,21 @@ export default function Layout() {
             <button className="language-button compact" onClick={toggleLanguage}>
               <Languages size={16} />{i18n.language === 'en' ? 'ગુજરાતી' : 'English'}
             </button>
+            {memberships.length > 1 && (
+              <select
+                aria-label="Active role and college"
+                value={user?.role_assignment_id || ''}
+                onChange={(event) => selectMembership(event.target.value)}
+              >
+                {memberships.map((membership) => (
+                  <option key={membership.id} value={membership.id}>
+                    {membership.role.replaceAll('_', ' ')} ·
+                    {[membership.university_name, membership.college_name, membership.department_name]
+                      .filter(Boolean).join(' · ')}
+                  </option>
+                ))}
+              </select>
+            )}
             <details className="profile-menu">
               <summary aria-label={t('profileMenu')}>
                 <span className="top-avatar">{initials(user?.full_name)}</span>
@@ -155,7 +171,7 @@ export default function Layout() {
           </div>
         </header>
         {signOutError && <div className="notice error signout-error">{signOutError}</div>}
-        <div className="page-content"><Outlet /></div>
+        <div className="page-content"><Outlet key={user?.role_assignment_id} /></div>
       </main>
     </div>
   );

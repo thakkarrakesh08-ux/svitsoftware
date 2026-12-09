@@ -17,9 +17,10 @@ class DashboardScreen extends StatefulWidget {
 
 class _DashboardScreenState extends State<DashboardScreen> {
   Map<String, dynamic>? _profile;
+  List<Map<String, dynamic>> _memberships = [];
+  Map<String, dynamic>? _membership;
   String? _error;
   int _selected = 0;
-  static const _sections = ['Overview', 'Students', 'Timetable', 'Attendance'];
 
   @override
   void initState() {
@@ -30,10 +31,22 @@ class _DashboardScreenState extends State<DashboardScreen> {
   Future<void> _loadProfile() async {
     try {
       final response = await widget.api.get('/me') as Map<String, dynamic>;
-      if (mounted) setState(() => _profile = Map<String, dynamic>.from(response['user'] as Map));
+      final memberships = List<Map<String, dynamic>>.from(response['memberships'] as List);
+      if (mounted) {
+        setState(() {
+          _profile = Map<String, dynamic>.from(response['user'] as Map);
+          _memberships = memberships;
+          if (memberships.length == 1) _selectMembership(memberships.single);
+        });
+      }
     } catch (error) {
       if (mounted) setState(() => _error = '$error');
     }
+  }
+
+  void _selectMembership(Map<String, dynamic> membership) {
+    _membership = membership;
+    widget.api.roleAssignmentId = membership['id'] as String;
   }
 
   Future<void> _signOut() => Supabase.instance.client.auth.signOut();
@@ -46,13 +59,20 @@ class _DashboardScreenState extends State<DashboardScreen> {
     if (_profile == null) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
+    if (_memberships.isEmpty) {
+      return const Scaffold(body: Center(child: Text('No active university role assignments are available. Contact your administrator.')));
+    }
+    if (_membership == null) {
+      return _membershipPicker();
+    }
     final profile = _profile!;
+    final membership = _membership!;
     final isMobile = MediaQuery.sizeOf(context).width < 760;
     final content = switch (_selected) {
-      1 => StudentsScreen(api: widget.api, role: profile['role'] as String),
-      2 => TimetableScreen(api: widget.api, role: profile['role'] as String),
-      3 => AttendanceScreen(api: widget.api, role: profile['role'] as String),
-      _ => _OverviewScreen(api: widget.api, profile: profile),
+      1 => StudentsScreen(key: ValueKey(membership['id']), api: widget.api, role: membership['role'] as String),
+      2 => TimetableScreen(key: ValueKey(membership['id']), api: widget.api, role: membership['role'] as String),
+      3 => AttendanceScreen(key: ValueKey(membership['id']), api: widget.api, role: membership['role'] as String),
+      _ => _OverviewScreen(key: ValueKey(membership['id']), api: widget.api, profile: {...profile, 'role': membership['role']}),
     };
 
     return Scaffold(
@@ -61,8 +81,24 @@ class _DashboardScreenState extends State<DashboardScreen> {
         actions: [
           if (!isMobile) Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: Center(child: Text('${profile['full_name']} · ${_roleName(profile['role'] as String)}')),
+            child: Center(child: Text('${profile['full_name']} · ${_roleName(membership['role'] as String)}')),
           ),
+          if (_memberships.length > 1)
+            DropdownButton<String>(
+              value: membership['id'] as String,
+              underline: const SizedBox.shrink(),
+              items: _memberships.map((item) => DropdownMenuItem(
+                value: item['id'] as String,
+                child: Text(_membershipLabel(item), overflow: TextOverflow.ellipsis),
+              )).toList(),
+              onChanged: (id) {
+                final selected = _memberships.where((item) => item['id'] == id).first;
+                setState(() {
+                  _selectMembership(selected);
+                  _selected = 0;
+                });
+              },
+            ),
           IconButton(tooltip: 'Sign out', onPressed: _signOut, icon: const Icon(Icons.logout)),
         ],
       ),
@@ -99,11 +135,52 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   String _roleName(String role) => switch (role) {
-        'admin' => 'Administrator',
+        'university_admin' => 'University administrator',
         'principal' => 'Principal',
         'hod' => 'Head of Department',
-        _ => 'Faculty',
+        'faculty' => 'Faculty',
+        _ => 'Student',
       };
+
+  String _membershipLabel(Map<String, dynamic> membership) {
+    final scope = [
+      membership['university_name'],
+      membership['college_name'],
+      membership['department_name'],
+    ].whereType<String>().where((value) => value.isNotEmpty).join(' · ');
+    return '${_roleName(membership['role'] as String)}${scope.isEmpty ? '' : ' · $scope'}';
+  }
+
+  Widget _membershipPicker() => Scaffold(
+        appBar: AppBar(
+          title: Text('Choose workspace · ${_profile!['full_name']}'),
+          actions: [IconButton(tooltip: 'Sign out', onPressed: _signOut, icon: const Icon(Icons.logout))],
+        ),
+        body: ListView(
+          padding: const EdgeInsets.all(24),
+          children: [
+            Text('Select your role and college', style: Theme.of(context).textTheme.headlineSmall),
+            const SizedBox(height: 8),
+            const Text('Your selection scopes this session and its database access. You can switch workspaces later.'),
+            const SizedBox(height: 16),
+            for (final membership in _memberships)
+              Card(
+                margin: const EdgeInsets.only(bottom: 10),
+                child: ListTile(
+                  leading: const Icon(Icons.apartment),
+                  title: Text(_roleName(membership['role'] as String)),
+                  subtitle: Text([
+                    membership['university_name'],
+                    membership['college_name'],
+                    membership['department_name'],
+                  ].whereType<String>().where((value) => value.isNotEmpty).join(' · ')),
+                  trailing: const Icon(Icons.arrow_forward),
+                  onTap: () => setState(() => _selectMembership(membership)),
+                ),
+              ),
+          ],
+        ),
+      );
 }
 
 class _OverviewScreen extends StatefulWidget {

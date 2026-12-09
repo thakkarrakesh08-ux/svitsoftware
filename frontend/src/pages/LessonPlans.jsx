@@ -23,7 +23,7 @@ export default function LessonPlans() {
   const { t } = useTranslation();
   const { user } = useAuth();
   const isFaculty = user?.role === 'faculty';
-  const canReview = ['admin', 'principal', 'hod'].includes(user?.role);
+  const canReview = ['university_admin', 'principal', 'hod'].includes(user?.role);
   const [plans, setPlans] = useState([]);
   const [timetable, setTimetable] = useState([]);
   const [form, setForm] = useState(blankPlan);

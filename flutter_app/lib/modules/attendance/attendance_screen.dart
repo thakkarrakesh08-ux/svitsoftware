@@ -399,7 +399,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
           ],
           if (!_isFaculty) ...[
             const SizedBox(height: 12),
-            if (widget.role == 'hod' || widget.role == 'principal' || widget.role == 'admin') ...[
+            if (widget.role == 'hod' || widget.role == 'principal' || widget.role == 'university_admin') ...[
               Text('Pending correction requests', style: Theme.of(context).textTheme.titleLarge),
               const SizedBox(height: 8),
               if (_corrections.isEmpty && !_loading) const Text('No pending attendance corrections.'),

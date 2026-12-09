@@ -24,7 +24,7 @@ export default function StudentAttendance() {
   const { t } = useTranslation();
   const { user } = useAuth();
   const isFaculty = user?.role === 'faculty';
-  const canReview = ['admin', 'principal', 'hod'].includes(user?.role);
+  const canReview = ['university_admin', 'principal', 'hod'].includes(user?.role);
   const [timetable, setTimetable] = useState([]);
   const [timetableId, setTimetableId] = useState('');
   const [attendanceDate, setAttendanceDate] = useState(localDate);

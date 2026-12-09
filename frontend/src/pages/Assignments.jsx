@@ -15,7 +15,7 @@ function localDateTime(value) {
 export default function Assignments() {
   const { t } = useTranslation();
   const { user } = useAuth();
-  const canManage = ['admin', 'principal', 'hod'].includes(user?.role);
+  const canManage = ['university_admin', 'principal', 'hod'].includes(user?.role);
   const [classes, setClasses] = useState([]);
   const [subjects, setSubjects] = useState([]);
   const [faculty, setFaculty] = useState([]);
@@ -45,7 +45,7 @@ export default function Assignments() {
     try {
       const params = new URLSearchParams();
       if (classFilter) params.set('class_id', classFilter);
-      if (!canManage) params.set('faculty_id', user.id);
+      if (user.role === 'faculty') params.set('faculty_id', user.id);
       const query = params.toString();
       const requests = [
         apiRequest('/classes'),
@@ -63,13 +63,15 @@ export default function Assignments() {
     } finally {
       setLoading(false);
     }
-  }, [canManage, classFilter, user.id]);
+  }, [canManage, classFilter, user.id, user.role]);
 
   useEffect(() => { loadAssignments(); }, [loadAssignments]);
 
   const classOption = classes.find((item) => item.id === form.class_id);
   const availableSubjects = subjects.filter((item) => !classOption || item.department_id === classOption.department_id);
-  const availableFaculty = faculty.filter((item) => !classOption || item.profiles.department_id === classOption.department_id);
+  const availableFaculty = faculty.filter((item) => !classOption
+    || item.profiles.department_ids?.includes(classOption.department_id)
+    || item.profiles.department_id === classOption.department_id);
   const filteredAssignments = useMemo(() => {
     const term = search.trim().toLocaleLowerCase();
     return assignments.filter((item) => [

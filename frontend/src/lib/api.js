@@ -1,6 +1,11 @@
 import { supabase } from './supabase';
 
 const API_URL = (import.meta.env.VITE_API_URL || '/api').replace(/\/+$/, '');
+let roleAssignmentId = null;
+
+export function setRoleAssignmentId(id) {
+  roleAssignmentId = id;
+}
 
 export async function apiRequest(path, options = {}) {
   if (!supabase) throw new Error('Supabase configuration is missing.');
@@ -13,6 +18,7 @@ export async function apiRequest(path, options = {}) {
     headers: {
       'Content-Type': 'application/json',
       Authorization: `Bearer ${session.access_token}`,
+      ...(roleAssignmentId ? { 'X-EduTrack-Role-Id': roleAssignmentId } : {}),
       ...options.headers,
     },
   });

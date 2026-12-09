@@ -10,7 +10,11 @@ export function createApp(config) {
   app.disable('x-powered-by');
   app.use(helmet());
   if (config.corsOrigins.length) {
-    app.use(cors({ origin: config.corsOrigins, methods: ['GET', 'POST', 'PATCH', 'DELETE'], allowedHeaders: ['Authorization', 'Content-Type'] }));
+    app.use(cors({
+      origin: config.corsOrigins,
+      methods: ['GET', 'POST', 'PATCH', 'DELETE'],
+      allowedHeaders: ['Authorization', 'Content-Type', 'X-EduTrack-Role-Id'],
+    }));
   }
   app.use(express.json({ limit: '1mb' }));
   app.get('/', (_req, res) => res.json({ message: 'EduTrack API is running.' }));

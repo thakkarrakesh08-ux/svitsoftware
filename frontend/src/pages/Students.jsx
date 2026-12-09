@@ -10,7 +10,7 @@ const pageSize = 10;
 export default function Students() {
   const { t } = useTranslation();
   const { user } = useAuth();
-  const canManage = ['admin', 'principal', 'hod'].includes(user?.role);
+  const canManage = ['university_admin', 'principal', 'hod'].includes(user?.role);
   const [classes, setClasses] = useState([]);
   const [classId, setClassId] = useState('');
   const [students, setStudents] = useState([]);

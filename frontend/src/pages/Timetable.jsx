@@ -26,7 +26,7 @@ function timeLabel(value) {
 export default function Timetable() {
   const { t } = useTranslation();
   const { user } = useAuth();
-  const canManage = ['admin', 'principal', 'hod'].includes(user?.role);
+  const canManage = ['university_admin', 'principal', 'hod'].includes(user?.role);
   const [classes, setClasses] = useState([]);
   const [subjects, setSubjects] = useState([]);
   const [faculty, setFaculty] = useState([]);
@@ -49,7 +49,7 @@ export default function Timetable() {
     try {
       const params = new URLSearchParams();
       if (classFilter) params.set('class_id', classFilter);
-      if (!canManage) params.set('faculty_id', user.id);
+      if (user.role === 'faculty') params.set('faculty_id', user.id);
       const query = params.size ? `?${params}` : '';
       const requests = [
         apiRequest('/classes'),
@@ -67,7 +67,7 @@ export default function Timetable() {
     } finally {
       setLoading(false);
     }
-  }, [canManage, classFilter, user.id]);
+  }, [canManage, classFilter, user.id, user.role]);
 
   useEffect(() => {
     loadTimetable();
@@ -88,7 +88,9 @@ export default function Timetable() {
   const visibleRows = filteredLectures.slice((page - 1) * pageSize, page * pageSize);
   const currentClass = classes.find((item) => item.id === form.class_id);
   const availableSubjects = subjects.filter((item) => !currentClass || item.department_id === currentClass.department_id);
-  const availableFaculty = faculty.filter((item) => !currentClass || item.profiles.department_id === currentClass.department_id);
+  const availableFaculty = faculty.filter((item) => !currentClass
+    || item.profiles.department_ids?.includes(currentClass.department_id)
+    || item.profiles.department_id === currentClass.department_id);
 
   function resetEditor() {
     setEditing(null);
@@ -262,7 +264,9 @@ export default function Timetable() {
 function LectureForm({ form, setForm, editing, classes, subjects, faculty, busy, onSubmit, onClose, t }) {
   const selectedClass = classes.find((item) => item.id === form.class_id);
   const availableSubjects = subjects.filter((item) => !selectedClass || item.department_id === selectedClass.department_id);
-  const availableFaculty = faculty.filter((item) => !selectedClass || item.profiles.department_id === selectedClass.department_id);
+  const availableFaculty = faculty.filter((item) => !selectedClass
+    || item.profiles.department_ids?.includes(selectedClass.department_id)
+    || item.profiles.department_id === selectedClass.department_id);
 
   function update(field, value) {
     setForm((current) => ({ ...current, [field]: value }));

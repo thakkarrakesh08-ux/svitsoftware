@@ -19,7 +19,7 @@ class _StudentsScreenState extends State<StudentsScreen> {
   String? _error;
   bool _loading = true;
 
-  bool get _canManage => widget.role == 'admin' || widget.role == 'principal' || widget.role == 'hod';
+  bool get _canManage => widget.role == 'university_admin' || widget.role == 'principal' || widget.role == 'hod';
 
   @override
   void initState() {

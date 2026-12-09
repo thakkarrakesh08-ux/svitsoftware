@@ -3,14 +3,16 @@
   "private": true,
   "workspaces": [
     "backend",
-    "frontend"
+    "frontend",
+    "sveltekit"
   ],
   "scripts": {
     "dev": "npm run dev --workspace=edutrack-api",
-    "dev:frontend": "npm run dev --workspace=edutrack-web",
+    "dev:frontend": "npm run dev --workspace=edutrack-sveltekit",
+    "dev:react-frontend": "npm run dev --workspace=edutrack-web",
     "start": "npm run start --workspace=edutrack-api",
     "test": "npm test --workspace=edutrack-api",
-    "check": "npm run check --workspace=edutrack-api",
-    "build": "npm run check --workspace=edutrack-api && npm run build --workspace=edutrack-web"
+    "check": "npm run check --workspace=edutrack-api && npm run check --workspace=edutrack-sveltekit",
+    "build": "npm run check && npm run build --workspace=edutrack-sveltekit"
   }
 }

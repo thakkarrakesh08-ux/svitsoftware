@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { allowRoles } from '../middleware/auth.js';
+import { allowRoles, requireRoleAssignment } from '../middleware/auth.js';
 import {
   attendanceSubmission, correctionDecision, correctionRequest, createStudent,
   createTimetable, updateStudent, studentId, updateTimetable, timetableId,
@@ -14,7 +14,8 @@ import {
 
 export const api = Router();
 
-api.get('/me', (req, res) => res.json({ user: req.user }));
+api.get('/me', (req, res) => res.json({ user: req.user, memberships: req.memberships }));
+api.use(requireRoleAssignment());
 
 api.get('/dashboard/summary', async (req, res, next) => {
   try {
@@ -23,7 +24,7 @@ api.get('/dashboard/summary', async (req, res, next) => {
     const weekday = (now.getUTCDay() + 6) % 7 + 1;
     const isFaculty = req.user.role === 'faculty';
     const isHod = req.user.role === 'hod';
-    const isInstitutionManager = ['admin', 'principal'].includes(req.user.role);
+    const isInstitutionManager = ['university_admin', 'principal'].includes(req.user.role);
     const client = req.supabase;
 
     const queries = [
@@ -103,7 +104,8 @@ api.get('/dashboard/summary', async (req, res, next) => {
 });
 
 api.get('/departments', async (req, res, next) => {
-  const { data, error } = await req.supabase.from('departments').select('id, name, code').order('name');
+  const { data, error } = await req.supabase.from('departments')
+    .select('id, name:department_name, code:department_code').order('department_name');
   if (error) return next(error);
   res.json({ departments: data });
 });
@@ -130,12 +132,52 @@ api.get('/subjects', async (req, res, next) => {
   res.json({ subjects: data });
 });
 
-api.get('/faculty', allowRoles('admin', 'principal', 'hod'), async (req, res, next) => {
-  const { data, error } = await req.supabase.from('faculty')
-    .select('profile_id, employee_number, profiles!inner(full_name, department_id)')
-    .order('employee_number');
-  if (error) return next(error);
-  res.json({ faculty: data });
+api.get('/faculty', allowRoles('university_admin', 'principal', 'hod'), async (req, res, next) => {
+  try {
+    const input = parse(departmentQuery, req.query);
+    let roleQuery = req.supabase.from('user_roles')
+      .select('user_id, department_id')
+      .eq('role', 'faculty')
+      .eq('is_active', true);
+    if (input.department_id) roleQuery = roleQuery.eq('department_id', input.department_id);
+    else if (req.user.role === 'hod') roleQuery = roleQuery.eq('department_id', req.user.department_id);
+    else if (req.user.role === 'principal') roleQuery = roleQuery.eq('college_id', req.user.college_id);
+    else roleQuery = roleQuery.eq('university_id', req.user.university_id);
+
+    const { data: roleRows, error: roleError } = await roleQuery;
+    if (roleError) throw roleError;
+    const departmentsByUser = new Map();
+    for (const membership of roleRows ?? []) {
+      const departments = departmentsByUser.get(membership.user_id) ?? [];
+      if (membership.department_id && !departments.includes(membership.department_id)) {
+        departments.push(membership.department_id);
+      }
+      departmentsByUser.set(membership.user_id, departments);
+    }
+    const facultyIds = [...departmentsByUser.keys()];
+    if (!facultyIds.length) return res.json({ faculty: [] });
+
+    const { data, error } = await req.supabase.from('faculty')
+      .select('profile_id, employee_number, profiles!inner(full_name)')
+      .in('profile_id', facultyIds)
+      .order('employee_number');
+    if (error) throw error;
+    res.json({
+      faculty: data.map((member) => {
+        const departmentIds = departmentsByUser.get(member.profile_id) ?? [];
+        return {
+          ...member,
+          profiles: {
+            ...member.profiles,
+            department_id: departmentIds[0] ?? null,
+            department_ids: departmentIds,
+          },
+        };
+      }),
+    });
+  } catch (error) {
+    next(error);
+  }
 });
 
 api.get('/students', async (req, res, next) => {
@@ -155,7 +197,7 @@ api.get('/students', async (req, res, next) => {
   }
 });
 
-api.post('/students', allowRoles('admin', 'principal', 'hod'), async (req, res, next) => {
+api.post('/students', allowRoles('university_admin', 'principal', 'hod'), async (req, res, next) => {
   try {
     const student = parse(createStudent, req.body);
     const { data, error } = await req.supabase.from('students')
@@ -183,7 +225,7 @@ api.get('/timetable', async (req, res, next) => {
   }
 });
 
-api.post('/timetable', allowRoles('admin', 'principal', 'hod'), async (req, res, next) => {
+api.post('/timetable', allowRoles('university_admin', 'principal', 'hod'), async (req, res, next) => {
   try {
     const input = parse(createTimetable, req.body);
     const { data, error } = await req.supabase.from('timetables')
@@ -255,7 +297,7 @@ api.get('/attendance/reports', async (req, res, next) => {
   }
 });
 
-api.get('/attendance/audit', allowRoles('hod', 'principal', 'admin'), async (req, res, next) => {
+api.get('/attendance/audit', allowRoles('hod', 'principal', 'university_admin'), async (req, res, next) => {
   const { data, error } = await req.supabase.from('attendance_audit_logs')
     .select('id, original_status, modified_status, created_at, actor:profiles!attendance_audit_logs_actor_id_fkey(full_name), student_attendance!inner(students!inner(roll_number, full_name), attendance_sessions!inner(attendance_date, timetable_id, timetables!inner(class_id)))')
     .order('created_at', { ascending: false });
@@ -293,7 +335,7 @@ api.get('/attendance/corrections', async (req, res, next) => {
   }
 });
 
-api.patch('/attendance/corrections/:id', allowRoles('hod', 'principal', 'admin'), async (req, res, next) => {
+api.patch('/attendance/corrections/:id', allowRoles('hod', 'principal', 'university_admin'), async (req, res, next) => {
   try {
     const input = parse(correctionDecision, req.body);
     const requestId = parse(correctionId, req.params.id);
@@ -302,8 +344,14 @@ api.patch('/attendance/corrections/:id', allowRoles('hod', 'principal', 'admin')
       p_decision: input.decision,
       p_review_note: input.review_note ?? null,
     });
+    if (error) throw error;
+    res.json({ request_id: data, status: input.decision });
+  } catch (error) {
+    next(error);
+  }
+});
 
-    api.patch('/students/:id', allowRoles('admin', 'principal', 'hod'), async (req, res, next) => {
+api.patch('/students/:id', allowRoles('university_admin', 'principal', 'hod'), async (req, res, next) => {
       try {
         const id = parse(studentId, req.params.id);
         const input = parse(updateStudent, req.body);
@@ -319,7 +367,7 @@ api.patch('/attendance/corrections/:id', allowRoles('hod', 'principal', 'admin')
       }
     });
 
-    api.patch('/faculty/:id', allowRoles('admin', 'principal', 'hod'), async (req, res, next) => {
+api.patch('/faculty/:id', allowRoles('university_admin', 'principal', 'hod'), async (req, res, next) => {
       try {
         const id = parse(facultyId, req.params.id);
         const input = parse(updateFaculty, req.body);
@@ -335,7 +383,7 @@ api.patch('/attendance/corrections/:id', allowRoles('hod', 'principal', 'admin')
       }
     });
 
-    api.get('/faculty-attendance', async (req, res, next) => {
+api.get('/faculty-attendance', async (req, res, next) => {
       try {
         const input = parse(facultyAttendanceQuery, req.query);
         let query = req.supabase.from('faculty_attendance')
@@ -351,7 +399,7 @@ api.patch('/attendance/corrections/:id', allowRoles('hod', 'principal', 'admin')
       }
     });
 
-    api.post('/faculty-attendance', allowRoles('faculty'), async (req, res, next) => {
+api.post('/faculty-attendance', allowRoles('faculty'), async (req, res, next) => {
       try {
         const input = parse(facultyAttendanceSubmission, req.body);
         const { data, error } = await req.supabase.from('faculty_attendance')
@@ -365,7 +413,7 @@ api.patch('/attendance/corrections/:id', allowRoles('hod', 'principal', 'admin')
       }
     });
 
-    api.get('/lesson-plans', async (req, res, next) => {
+api.get('/lesson-plans', async (req, res, next) => {
       try {
         const { data, error } = await req.supabase.from('lesson_plans')
           .select('id, faculty_id, timetable_id, lesson_date, topic, description, teaching_methodology, learning_outcomes, status, rejection_reason, submitted_at, reviewed_by, reviewed_at, completed_at, created_at, updated_at, timetables!inner(class_id, subject_id, lecture_number, classes!inner(name, semester, division), subjects!inner(name, code))')
@@ -377,7 +425,7 @@ api.patch('/attendance/corrections/:id', allowRoles('hod', 'principal', 'admin')
       }
     });
 
-    api.post('/lesson-plans', allowRoles('faculty'), async (req, res, next) => {
+api.post('/lesson-plans', allowRoles('faculty'), async (req, res, next) => {
       try {
         const input = parse(createLessonPlan, req.body);
         const { data, error } = await req.supabase.from('lesson_plans')
@@ -391,7 +439,7 @@ api.patch('/attendance/corrections/:id', allowRoles('hod', 'principal', 'admin')
       }
     });
 
-    api.patch('/lesson-plans/:id', allowRoles('faculty'), async (req, res, next) => {
+api.patch('/lesson-plans/:id', allowRoles('faculty'), async (req, res, next) => {
       try {
         const id = parse(lessonPlanId, req.params.id);
         const input = parse(updateLessonPlan, req.body);
@@ -407,7 +455,7 @@ api.patch('/attendance/corrections/:id', allowRoles('hod', 'principal', 'admin')
       }
     });
 
-    api.post('/lesson-plans/:id/submit', allowRoles('faculty'), async (req, res, next) => {
+api.post('/lesson-plans/:id/submit', allowRoles('faculty'), async (req, res, next) => {
       try {
         const id = parse(lessonPlanId, req.params.id);
         const { data, error } = await req.supabase.rpc('submit_lesson_plan', { p_lesson_plan_id: id });
@@ -418,7 +466,7 @@ api.patch('/attendance/corrections/:id', allowRoles('hod', 'principal', 'admin')
       }
     });
 
-    api.patch('/lesson-plans/:id/review', allowRoles('hod', 'principal', 'admin'), async (req, res, next) => {
+api.patch('/lesson-plans/:id/review', allowRoles('hod', 'principal', 'university_admin'), async (req, res, next) => {
       try {
         const id = parse(lessonPlanId, req.params.id);
         const input = parse(lessonPlanReview, req.body);
@@ -434,7 +482,7 @@ api.patch('/attendance/corrections/:id', allowRoles('hod', 'principal', 'admin')
       }
     });
 
-    api.post('/lesson-plans/:id/complete', allowRoles('faculty'), async (req, res, next) => {
+api.post('/lesson-plans/:id/complete', allowRoles('faculty'), async (req, res, next) => {
       try {
         const id = parse(lessonPlanId, req.params.id);
         const { data, error } = await req.supabase.rpc('complete_lesson_plan', { p_lesson_plan_id: id });
@@ -445,7 +493,7 @@ api.patch('/attendance/corrections/:id', allowRoles('hod', 'principal', 'admin')
       }
     });
 
-    api.get('/lesson-plans/:id/audit', async (req, res, next) => {
+api.get('/lesson-plans/:id/audit', async (req, res, next) => {
       try {
         const id = parse(lessonPlanId, req.params.id);
         const { data, error } = await req.supabase.from('lesson_plan_audit_logs')
@@ -459,7 +507,7 @@ api.patch('/attendance/corrections/:id', allowRoles('hod', 'principal', 'admin')
       }
     });
 
-    api.get('/notifications/unread-count', async (req, res, next) => {
+api.get('/notifications/unread-count', async (req, res, next) => {
       const { count, error } = await req.supabase.from('notification_receipts')
         .select('notification_id', { count: 'exact', head: true })
         .is('read_at', null).is('acknowledged_at', null);
@@ -467,7 +515,7 @@ api.patch('/attendance/corrections/:id', allowRoles('hod', 'principal', 'admin')
       res.json({ unread_count: count ?? 0 });
     });
 
-    api.get('/notifications', async (req, res, next) => {
+api.get('/notifications', async (req, res, next) => {
       const { data, error } = await req.supabase.from('notifications')
         .select('id, sender_id, department_id, recipient_id, title, message, created_at, sender:profiles!notifications_sender_id_fkey(full_name), notification_receipts!inner(user_id, read_at, acknowledged_at)')
         .order('created_at', { ascending: false });
@@ -475,7 +523,7 @@ api.patch('/attendance/corrections/:id', allowRoles('hod', 'principal', 'admin')
       res.json({ notifications: data });
     });
 
-    api.post('/notifications', allowRoles('hod', 'principal', 'admin'), async (req, res, next) => {
+    api.post('/notifications', allowRoles('hod', 'principal', 'university_admin'), async (req, res, next) => {
       try {
         const input = parse(createNotification, req.body);
         const { data, error } = await req.supabase.from('notifications')
@@ -489,7 +537,7 @@ api.patch('/attendance/corrections/:id', allowRoles('hod', 'principal', 'admin')
       }
     });
 
-    api.patch('/notifications/:id/receipt', async (req, res, next) => {
+api.patch('/notifications/:id/receipt', async (req, res, next) => {
       try {
         const id = parse(notificationId, req.params.id);
         const { action } = parse(notificationReceiptAction, req.body);
@@ -510,7 +558,7 @@ api.patch('/attendance/corrections/:id', allowRoles('hod', 'principal', 'admin')
       }
     });
 
-    api.get('/assignments', async (req, res, next) => {
+api.get('/assignments', async (req, res, next) => {
       try {
         const input = parse(assignmentQuery, req.query);
         let query = req.supabase.from('assignments')
@@ -526,7 +574,7 @@ api.patch('/attendance/corrections/:id', allowRoles('hod', 'principal', 'admin')
       }
     });
 
-    api.post('/assignments', allowRoles('admin', 'principal', 'hod', 'faculty'), async (req, res, next) => {
+api.post('/assignments', allowRoles('university_admin', 'principal', 'hod', 'faculty'), async (req, res, next) => {
       try {
         const input = parse(createAssignment, req.body);
         const { data, error } = await req.supabase.from('assignments').insert(input)
@@ -539,7 +587,7 @@ api.patch('/attendance/corrections/:id', allowRoles('hod', 'principal', 'admin')
       }
     });
 
-    api.patch('/assignments/:id', allowRoles('admin', 'principal', 'hod', 'faculty'), async (req, res, next) => {
+api.patch('/assignments/:id', allowRoles('university_admin', 'principal', 'hod', 'faculty'), async (req, res, next) => {
       try {
         const id = parse(assignmentId, req.params.id);
         const input = parse(updateAssignment, req.body);
@@ -555,7 +603,7 @@ api.patch('/attendance/corrections/:id', allowRoles('hod', 'principal', 'admin')
       }
     });
 
-    api.patch('/timetable/:id', allowRoles('admin', 'principal', 'hod'), async (req, res, next) => {
+api.patch('/timetable/:id', allowRoles('university_admin', 'principal', 'hod'), async (req, res, next) => {
       try {
         const id = parse(timetableId, req.params.id);
         const input = parse(updateTimetable, req.body);
@@ -571,7 +619,7 @@ api.patch('/attendance/corrections/:id', allowRoles('hod', 'principal', 'admin')
       }
     });
 
-    api.delete('/timetable/:id', allowRoles('admin', 'principal', 'hod'), async (req, res, next) => {
+api.delete('/timetable/:id', allowRoles('university_admin', 'principal', 'hod'), async (req, res, next) => {
       try {
         const id = parse(timetableId, req.params.id);
         const { data, error } = await req.supabase.from('timetables').delete()
@@ -582,10 +630,4 @@ api.patch('/attendance/corrections/:id', allowRoles('hod', 'principal', 'admin')
       } catch (error) {
         next(error);
       }
-    });
-    if (error) throw error;
-    res.json({ request_id: data, status: input.decision });
-  } catch (error) {
-    next(error);
-  }
 });

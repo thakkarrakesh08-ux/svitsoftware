@@ -1,12 +1,14 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
-import { apiRequest } from '../lib/api';
+import { apiRequest, setRoleAssignmentId } from '../lib/api';
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(null);
   const [user, setUser] = useState(null);
+  const [profile, setProfile] = useState(null);
+  const [memberships, setMemberships] = useState([]);
   const [loading, setLoading] = useState(true);
   const [profileError, setProfileError] = useState(null);
 
@@ -14,15 +16,33 @@ export function AuthProvider({ children }) {
     if (!supabase) return null;
     try {
       const result = await apiRequest('/me');
+      const available = result.memberships || [];
+      const savedId = localStorage.getItem('edutrack-role-assignment-id');
+      const selected = available.find((membership) => membership.id === savedId)
+        || (available.length === 1 ? available[0] : null);
+      setProfile(result.user);
+      setMemberships(available);
       setProfileError(null);
-      setUser(result.user);
+      setRoleAssignmentId(selected?.id || null);
+      setUser(selected ? { ...result.user, ...selected, role_assignment_id: selected.id } : null);
       return result.user;
     } catch (error) {
       setUser(null);
+      setProfile(null);
+      setMemberships([]);
+      setRoleAssignmentId(null);
       setProfileError(error.message);
       return null;
     }
   }, []);
+
+  const selectMembership = useCallback((membershipId) => {
+    const membership = memberships.find((item) => item.id === membershipId);
+    if (!membership || !profile) return;
+    localStorage.setItem('edutrack-role-assignment-id', membership.id);
+    setRoleAssignmentId(membership.id);
+    setUser({ ...profile, ...membership, role_assignment_id: membership.id });
+  }, [memberships, profile]);
 
   useEffect(() => {
     if (!supabase) {
@@ -50,6 +70,9 @@ export function AuthProvider({ children }) {
       setSession(nextSession);
       if (!nextSession) {
         setUser(null);
+        setProfile(null);
+        setMemberships([]);
+        setRoleAssignmentId(null);
         setProfileError(null);
         setLoading(false);
       } else if (event === 'TOKEN_REFRESHED') {
@@ -73,12 +96,16 @@ export function AuthProvider({ children }) {
 
   async function signOut() {
     if (supabase) await supabase.auth.signOut();
-    setSession(null); setUser(null);
+    localStorage.removeItem('edutrack-role-assignment-id');
+    setRoleAssignmentId(null);
+    setSession(null); setUser(null); setProfile(null); setMemberships([]);
   }
 
   return <AuthContext.Provider value={{
     session,
     user,
+    memberships,
+    selectMembership,
     loading,
     profileError,
     signIn,
