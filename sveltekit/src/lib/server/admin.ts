@@ -1,9 +1,57 @@
 import { error, redirect } from '@sveltejs/kit';
 import type { RequestEvent } from '@sveltejs/kit';
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 import { createSupabaseServerClient } from './supabase';
 
 export const ROLE_COOKIE = 'edutrack-role-assignment';
+
+export interface RoleAssignment {
+	id: string;
+	universityId: string;
+	universityName: string;
+	role: string;
+	college_id: string | null;
+	department_id: string | null;
+}
+
+export interface PortalContext {
+	supabase: SupabaseClient;
+	user: { id: string; email: string };
+	profile: UniversityProfile;
+	university: University;
+	roleAssignments: RoleAssignment[];
+	selectedRoleId: string;
+	role: string | null;
+}
+
+interface University {
+	id: string;
+	name: string;
+	code: string;
+	is_active: boolean;
+	logo_path: string | null;
+	address_line_1: string | null;
+	address_line_2: string | null;
+	city: string | null;
+	state: string | null;
+	country: string | null;
+	pin_code: string | null;
+	official_email: string | null;
+	contact_number: string | null;
+	website: string | null;
+	establishment_date: string | null;
+	description: string | null;
+	primary_theme_color: string;
+	secondary_theme_color: string;
+}
+
+interface UniversityProfile {
+	id: string;
+	full_name: string;
+	email: string | null;
+	is_active: boolean;
+}
 
 const roleAssignmentsSchema = z.array(
 	z.object({
@@ -49,7 +97,7 @@ export function isMissingAuthSession(authError: { name?: string } | null) {
 	return authError?.name === 'AuthSessionMissingError';
 }
 
-export async function requireSuperAdmin(event: RequestEvent) {
+export async function loadPortalContext(event: RequestEvent): Promise<PortalContext> {
 	const auth = await event.locals.supabase.auth.getUser();
 	if (auth.error && !isMissingAuthSession(auth.error)) {
 		error(503, 'Unable to verify the Supabase session.');
@@ -60,16 +108,22 @@ export async function requireSuperAdmin(event: RequestEvent) {
 
 	const rolesResult = await event.locals.supabase
 		.from('user_roles')
-		.select('id, university_id')
+		.select('id, university_id, role, college_id, department_id')
 		.eq('user_id', auth.data.user.id)
-		.eq('role', 'university_admin')
 		.eq('is_active', true)
 		.order('created_at', { ascending: true });
 
 	if (rolesResult.error) error(503, `Unable to load role assignments: ${rolesResult.error.message}`);
-	const parsedRoles = roleAssignmentsSchema.safeParse(rolesResult.data);
+	const parsedRoles = roleAssignmentsSchema.safeParse(rolesResult.data.map((r) => ({ id: r.id, university_id: r.university_id })));
 	if (!parsedRoles.success) error(500, 'Role assignments have an unexpected data format.');
-	const roleAssignments = parsedRoles.data;
+	const roleAssignments: RoleAssignment[] = rolesResult.data.map((r) => ({
+		id: r.id,
+		universityId: r.university_id,
+		universityName: '',
+		role: r.role,
+		college_id: r.college_id,
+		department_id: r.department_id
+	}));
 	if (!roleAssignments.length) redirect(303, '/unauthorized');
 
 	const requestedRoleId = event.cookies.get(ROLE_COOKIE);
@@ -92,11 +146,12 @@ export async function requireSuperAdmin(event: RequestEvent) {
 		selectedRole.id
 	);
 	event.locals.supabase = supabase;
+
 	const [universityResult, profileResult, universitiesResult] = await Promise.all([
 		supabase
 			.from('universities')
 			.select('id, name, code, is_active, logo_path, address_line_1, address_line_2, city, state, country, pin_code, official_email, contact_number, website, establishment_date, description, primary_theme_color, secondary_theme_color')
-			.eq('id', selectedRole.university_id)
+			.eq('id', selectedRole.universityId)
 			.maybeSingle(),
 		supabase
 			.from('profiles')
@@ -108,7 +163,7 @@ export async function requireSuperAdmin(event: RequestEvent) {
 			.select('id, name, is_active')
 			.in(
 				'id',
-				[...new Set(roleAssignments.map((assignment) => assignment.university_id))]
+				[...new Set(roleAssignments.map((assignment) => assignment.universityId))]
 			)
 	]);
 
@@ -130,21 +185,28 @@ export async function requireSuperAdmin(event: RequestEvent) {
 			.filter((university) => university.is_active)
 			.map((university) => [university.id, university.name])
 	);
-	const availableRoleAssignments = roleAssignments.flatMap((assignment) => {
-		const universityName = activeUniversities.get(assignment.university_id);
-		return universityName
-			? [{ id: assignment.id, universityId: assignment.university_id, universityName }]
-			: [];
+	roleAssignments.forEach((assignment) => {
+		const universityName = activeUniversities.get(assignment.universityId);
+		if (universityName) assignment.universityName = universityName;
 	});
 
 	return {
 		supabase,
-		user: auth.data.user,
+		user: { id: auth.data.user.id, email: auth.data.user.email ?? '' },
 		profile: parsedProfile.data,
 		university: parsedUniversity.data,
-		roleAssignments: availableRoleAssignments,
-		selectedRoleId: selectedRole.id
+		roleAssignments,
+		selectedRoleId: selectedRole.id,
+		role: selectedRole.role
 	};
+}
+
+export async function requireSuperAdmin(event: RequestEvent) {
+	const context = await loadPortalContext(event);
+	if (context.role !== 'university_admin') {
+		redirect(303, '/unauthorized');
+	}
+	return context;
 }
 
 export function assertSameOrigin(event: RequestEvent) {

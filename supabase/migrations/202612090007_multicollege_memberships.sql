@@ -1,10 +1,16 @@
 create extension if not exists pgcrypto;
 
-create type public.user_role_type as enum (
-  'university_admin', 'principal', 'hod', 'faculty', 'student'
-);
+do $$
+begin
+  if not exists (select 1 from pg_type where typname = 'user_role_type') then
+    create type public.user_role_type as enum (
+      'university_admin', 'principal', 'hod', 'faculty', 'student'
+    );
+  end if;
+end
+$$;
 
-create table public.universities (
+create table if not exists public.universities (
   id uuid primary key default gen_random_uuid(),
   name text not null,
   code text not null unique,
@@ -12,7 +18,7 @@ create table public.universities (
   created_at timestamptz not null default now()
 );
 
-create table public.colleges (
+create table if not exists public.colleges (
   id uuid primary key default gen_random_uuid(),
   university_id uuid not null references public.universities(id),
   college_name text not null,
@@ -37,9 +43,9 @@ where code = 'LEGACY'
 on conflict (university_id, college_code) do nothing;
 
 alter table public.departments
-  add column university_id uuid,
-  add column college_id uuid,
-  add column is_active boolean not null default true;
+  add column if not exists university_id uuid,
+  add column if not exists college_id uuid,
+  add column if not exists is_active boolean not null default true;
 
 update public.departments d
 set university_id = u.id,
@@ -48,23 +54,84 @@ from public.universities u
 join public.colleges c on c.university_id = u.id and c.college_code = 'LEGACY'
 where u.code = 'LEGACY';
 
-alter table public.departments
-  alter column university_id set not null,
-  alter column college_id set not null;
+do $$
+begin
+  alter table public.departments
+    alter column university_id set not null,
+    alter column college_id set not null;
+exception when others then null;
+end $$;
 
-alter table public.departments
-  rename column name to department_name;
+do $$
+begin
+  alter table public.departments
+    rename column name to department_name;
+exception when others then null;
+end $$;
 
-alter table public.departments
-  rename column code to department_code;
+do $$
+begin
+  alter table public.departments
+    rename column code to department_code;
+exception when others then null;
+end $$;
 
-alter table public.departments
-  add constraint departments_college_university_fkey
-    foreign key (college_id, university_id) references public.colleges(id, university_id),
-  add constraint departments_id_scope_key unique (id, college_id, university_id),
-  add constraint departments_college_code_key unique (college_id, department_code);
+do $$
+begin
+  alter table public.departments
+    add constraint departments_college_university_fkey
+      foreign key (college_id, university_id) references public.colleges(id, university_id),
+    add constraint departments_id_scope_key unique (id, college_id, university_id),
+    add constraint departments_college_code_key unique (college_id, department_code);
+exception when others then null;
+end $$;
 
-create table public.user_roles (
+create or replace function public.attendance_department_summary(
+  p_from date default null,
+  p_to date default null,
+  p_department_id uuid default null
+)
+returns table (
+  department_id uuid,
+  department_name text,
+  lecture_count bigint,
+  present_count bigint,
+  absent_count bigint,
+  late_count bigint,
+  on_leave_count bigint
+)
+language sql
+stable
+set search_path = public, pg_temp
+as $$
+  select
+    d.id,
+    d.department_name,
+    count(distinct s.id),
+    count(sa.id) filter (where sa.status = 'present'),
+    count(sa.id) filter (where sa.status = 'absent'),
+    count(sa.id) filter (where sa.status = 'late'),
+    count(sa.id) filter (where sa.status = 'on_leave')
+  from public.departments d
+  left join public.classes c
+    on c.department_id = d.id and c.is_active
+  left join public.timetables t
+    on t.class_id = c.id
+  left join public.attendance_sessions s
+    on s.timetable_id = t.id
+    and (p_from is null or s.attendance_date >= p_from)
+    and (p_to is null or s.attendance_date <= p_to)
+  left join public.student_attendance sa
+    on sa.attendance_session_id = s.id
+  where p_department_id is null or d.id = p_department_id
+  group by d.id, d.department_name
+  order by d.department_name
+$$;
+
+revoke all on function public.attendance_department_summary(date, date, uuid) from public;
+grant execute on function public.attendance_department_summary(date, date, uuid) to authenticated;
+
+create table if not exists public.user_roles (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references public.profiles(id) on delete cascade,
   university_id uuid not null references public.universities(id),
@@ -87,8 +154,8 @@ create table public.user_roles (
   constraint user_roles_membership_unique unique nulls not distinct
     (user_id, university_id, college_id, department_id, role)
 );
-create index user_roles_user_active_idx on public.user_roles(user_id, is_active, role);
-create index user_roles_scope_idx on public.user_roles(university_id, college_id, department_id, role)
+create index if not exists user_roles_user_active_idx on public.user_roles(user_id, is_active, role);
+create index if not exists user_roles_scope_idx on public.user_roles(university_id, college_id, department_id, role)
   where is_active;
 
 insert into public.user_roles (user_id, university_id, college_id, department_id, role)
@@ -114,9 +181,17 @@ where p.is_active
 on conflict on constraint user_roles_membership_unique do nothing;
 
 alter table public.profiles
-  add column email text,
-  add column mobile text,
-  alter column role drop not null,
+  add column if not exists email text,
+  add column if not exists mobile text;
+
+do $$
+begin
+  alter table public.profiles
+    alter column role drop not null;
+exception when others then null;
+end $$;
+
+alter table public.profiles
   drop constraint if exists profile_department_required;
 
 update public.profiles p
@@ -125,11 +200,11 @@ from auth.users u
 where u.id = p.id and p.email is null;
 
 alter table public.students
-  add column profile_id uuid references public.profiles(id) on delete set null;
-create unique index students_profile_unique_idx on public.students(profile_id)
+  add column if not exists profile_id uuid references public.profiles(id) on delete set null;
+create unique index if not exists students_profile_unique_idx on public.students(profile_id)
   where profile_id is not null;
 
-create table public.academic_years (
+create table if not exists public.academic_years (
   id uuid primary key default gen_random_uuid(),
   university_id uuid not null references public.universities(id),
   college_id uuid not null,
@@ -142,7 +217,7 @@ create table public.academic_years (
   unique (college_id, year_name),
   check (end_date > start_date)
 );
-create unique index academic_year_one_current_per_college_idx
+create unique index if not exists academic_year_one_current_per_college_idx
   on public.academic_years(college_id) where is_current;
 
 create or replace function public.list_my_role_assignments()
@@ -733,6 +808,7 @@ end
 $$;
 
 drop policy if exists assignments_insert_scope on public.assignments;
+drop policy if exists assignments_insert_scope on public.assignments;
 create policy assignments_insert_scope on public.assignments
   for insert to authenticated with check (
     (
@@ -764,6 +840,7 @@ create policy assignments_insert_scope on public.assignments
     )
   );
 
+drop policy if exists assignments_update_scope on public.assignments;
 drop policy if exists assignments_update_scope on public.assignments;
 create policy assignments_update_scope on public.assignments
   for update to authenticated
@@ -805,9 +882,11 @@ create policy assignments_update_scope on public.assignments
 
 drop policy if exists departments_read_authenticated on public.departments;
 drop policy if exists departments_read_scope on public.departments;
+drop policy if exists departments_read_scope on public.departments;
 create policy departments_read_scope on public.departments
   for select to authenticated using (public.can_access_department(id));
 
+drop policy if exists profiles_read_scope on public.profiles;
 drop policy if exists profiles_read_scope on public.profiles;
 create policy profiles_read_scope on public.profiles
   for select to authenticated using (
@@ -821,13 +900,16 @@ create policy profiles_read_scope on public.profiles
   );
 
 drop policy if exists classes_read_scope on public.classes;
+drop policy if exists classes_read_scope on public.classes;
 create policy classes_read_scope on public.classes
   for select to authenticated using (public.can_access_class(id));
 
 drop policy if exists subjects_read_scope on public.subjects;
+drop policy if exists subjects_read_scope on public.subjects;
 create policy subjects_read_scope on public.subjects
   for select to authenticated using (public.can_access_subject(id));
 
+drop policy if exists students_read_scope on public.students;
 drop policy if exists students_read_scope on public.students;
 create policy students_read_scope on public.students
   for select to authenticated using (
@@ -837,6 +919,7 @@ create policy students_read_scope on public.students
 
 drop policy if exists faculty_read_scope on public.faculty;
 drop policy if exists faculty_manage_scope on public.faculty;
+drop policy if exists faculty_read_scope on public.faculty;
 create policy faculty_read_scope on public.faculty
   for select to authenticated using (
     public.is_institution_manager()
@@ -853,6 +936,7 @@ create policy faculty_read_scope on public.faculty
     )
     or profile_id = (select auth.uid())
   );
+drop policy if exists faculty_manage_scope on public.faculty;
 create policy faculty_manage_scope on public.faculty
   for all to authenticated
   using (
@@ -873,6 +957,7 @@ create policy faculty_manage_scope on public.faculty
   );
 
 drop policy if exists attendance_read_scope on public.student_attendance;
+drop policy if exists attendance_read_scope on public.student_attendance;
 create policy attendance_read_scope on public.student_attendance
   for select to authenticated using (
     exists (
@@ -886,6 +971,7 @@ create policy attendance_read_scope on public.student_attendance
     ))
   );
 
+drop policy if exists faculty_attendance_read_scope on public.faculty_attendance;
 drop policy if exists faculty_attendance_read_scope on public.faculty_attendance;
 create policy faculty_attendance_read_scope on public.faculty_attendance
   for select to authenticated using (
@@ -904,6 +990,7 @@ create policy faculty_attendance_read_scope on public.faculty_attendance
   );
 
 drop policy if exists lesson_plans_read_scope on public.lesson_plans;
+drop policy if exists lesson_plans_read_scope on public.lesson_plans;
 create policy lesson_plans_read_scope on public.lesson_plans
   for select to authenticated using (
     faculty_id = (select auth.uid())
@@ -913,6 +1000,7 @@ create policy lesson_plans_read_scope on public.lesson_plans
     )
   );
 
+drop policy if exists lesson_plan_audit_read_scope on public.lesson_plan_audit_logs;
 drop policy if exists lesson_plan_audit_read_scope on public.lesson_plan_audit_logs;
 create policy lesson_plan_audit_read_scope on public.lesson_plan_audit_logs
   for select to authenticated using (
@@ -926,12 +1014,14 @@ create policy lesson_plan_audit_read_scope on public.lesson_plan_audit_logs
   );
 
 drop policy if exists notifications_read_scope on public.notifications;
+drop policy if exists notifications_read_scope on public.notifications;
 create policy notifications_read_scope on public.notifications
   for select to authenticated using (
     recipient_id = (select auth.uid())
     or (recipient_id is null and public.can_access_department(department_id))
   );
 
+drop policy if exists notifications_send_scope on public.notifications;
 drop policy if exists notifications_send_scope on public.notifications;
 create policy notifications_send_scope on public.notifications
   for insert to authenticated with check (
@@ -943,6 +1033,7 @@ create policy notifications_send_scope on public.notifications
     )
   );
 
+drop policy if exists correction_read_scope on public.attendance_edit_requests;
 drop policy if exists correction_read_scope on public.attendance_edit_requests;
 create policy correction_read_scope on public.attendance_edit_requests
   for select to authenticated using (
@@ -959,6 +1050,7 @@ create policy correction_read_scope on public.attendance_edit_requests
   );
 
 drop policy if exists audit_read_scope on public.attendance_audit_logs;
+drop policy if exists audit_read_scope on public.attendance_audit_logs;
 create policy audit_read_scope on public.attendance_audit_logs
   for select to authenticated using (
     exists (
@@ -972,6 +1064,7 @@ create policy audit_read_scope on public.attendance_audit_logs
     )
   );
 
+drop policy if exists universities_read_scope on public.universities;
 create policy universities_read_scope on public.universities
   for select to authenticated using (
     public.can_access_university(id)
@@ -981,11 +1074,13 @@ create policy universities_read_scope on public.universities
         and own_role.university_id = universities.id and own_role.is_active
     )
   );
+drop policy if exists universities_manage_scope on public.universities;
 create policy universities_manage_scope on public.universities
   for all to authenticated
   using (public.current_user_role() = 'university_admin' and id = public.current_university_id())
   with check (public.current_user_role() = 'university_admin' and id = public.current_university_id());
 
+drop policy if exists colleges_read_scope on public.colleges;
 create policy colleges_read_scope on public.colleges
   for select to authenticated using (
     public.can_access_college(id)
@@ -995,13 +1090,16 @@ create policy colleges_read_scope on public.colleges
         and own_role.college_id = colleges.id and own_role.is_active
     )
   );
+drop policy if exists colleges_manage_scope on public.colleges;
 create policy colleges_manage_scope on public.colleges
   for all to authenticated
   using (public.current_user_role() = 'university_admin' and university_id = public.current_university_id())
   with check (public.current_user_role() = 'university_admin' and university_id = public.current_university_id());
 
+drop policy if exists academic_years_read_scope on public.academic_years;
 create policy academic_years_read_scope on public.academic_years
   for select to authenticated using (public.can_access_college(college_id));
+drop policy if exists academic_years_manage_scope on public.academic_years;
 create policy academic_years_manage_scope on public.academic_years
   for all to authenticated
   using (
@@ -1013,6 +1111,7 @@ create policy academic_years_manage_scope on public.academic_years
     or public.current_user_role() = 'principal' and college_id = public.current_college_id()
   );
 
+drop policy if exists departments_manage_scope on public.departments;
 create policy departments_manage_scope on public.departments
   for all to authenticated
   using (
@@ -1024,11 +1123,16 @@ create policy departments_manage_scope on public.departments
     and university_id = public.current_university_id()
   );
 
+alter table public.universities disable row level security;
 alter table public.universities enable row level security;
+alter table public.colleges disable row level security;
 alter table public.colleges enable row level security;
+alter table public.user_roles disable row level security;
 alter table public.user_roles enable row level security;
+alter table public.academic_years disable row level security;
 alter table public.academic_years enable row level security;
 
+drop policy if exists user_roles_read_scope on public.user_roles;
 create policy user_roles_read_scope on public.user_roles
   for select to authenticated using (
     user_id = (select auth.uid())
@@ -1037,6 +1141,7 @@ create policy user_roles_read_scope on public.user_roles
       and (college_id is null or public.can_access_college(college_id))
     )
   );
+drop policy if exists user_roles_manage_scope on public.user_roles;
 create policy user_roles_manage_scope on public.user_roles
   for all to authenticated
   using (public.can_manage_user_role(role, university_id, college_id, department_id))

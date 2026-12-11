@@ -1,30 +1,35 @@
 <script lang="ts">
-	import {
-		Activity,
-		AlertTriangle,
-		BarChart3,
-		BookOpen,
-		Building2,
-		CalendarDays,
-		CheckCheck,
-		ChevronDown,
-		ClipboardList,
-		FileText,
-		GitBranch,
-		GraduationCap,
-		LayoutDashboard,
-		Layers3,
-		LogOut,
-		Settings,
-		ShieldCheck,
-		Shuffle,
-		Users,
-		UserRound
-	} from '@lucide/svelte';
+import {
+	Activity,
+	AlertTriangle,
+	BarChart3,
+	BookOpen,
+	Building2,
+	CalendarDays,
+	CheckCheck,
+	ChevronDown,
+	ClipboardList,
+	Clock,
+	FileText,
+	GitBranch,
+	GraduationCap,
+	History,
+	LayoutDashboard,
+	Layers3,
+	LogOut,
+	Mail,
+	Settings,
+	ShieldCheck,
+	Shuffle,
+	Star,
+	Users,
+	UserRound
+} from '@lucide/svelte';
 	import { page } from '$app/state';
 	import type { LayoutProps } from './$types';
 
 	let { data, children }: LayoutProps = $props();
+	let role = data.role;
 	let mobileNavOpen = $state(false);
 	let currentPath = $derived(page.url.pathname);
 
@@ -42,16 +47,18 @@
 		{ label: 'Subject Mapping', href: '/admin/subject-mapping', Icon: ClipboardList, available: true },
 		{ label: 'Academic Reports', href: '/admin/reports/academic-structure', Icon: BarChart3, available: true }
 	];
-	const futureNavigation = [
-		{ label: 'Users & Roles', Icon: Users },
-		{ label: 'Students', Icon: UserRound },
-		{ label: 'Faculty', Icon: Users },
-		{ label: 'Attendance', Icon: CheckCheck },
-		{ label: 'Warnings', Icon: AlertTriangle },
-		{ label: 'Assignments', Icon: ClipboardList },
-		{ label: 'Leave', Icon: Activity },
-		{ label: 'Proxy', Icon: Shuffle },
-		{ label: 'Settings', Icon: Settings }
+	const operationsNavigation = [
+		{ label: 'Users & Roles', href: '/admin/users', Icon: Users },
+		{ label: 'Students', href: '/admin/students', Icon: UserRound },
+		{ label: 'Faculty', href: '/admin/faculty', Icon: Users },
+		{ label: 'Attendance', href: '/admin/attendance', Icon: CheckCheck },
+		{ label: 'Warnings', href: '/admin/warnings', Icon: AlertTriangle },
+		{ label: 'Assignments', href: '/admin/assignments', Icon: ClipboardList },
+		{ label: 'Work Reports', href: '/admin/assignments/reports', Icon: BarChart3 },
+		{ label: 'Assignment Settings', href: '/admin/assignments/settings', Icon: Settings },
+		{ label: 'Faculty Leave', href: '/admin/leave', Icon: Activity },
+		{ label: 'Proxy', href: '/admin/proxy', Icon: Shuffle },
+		{ label: 'Settings', href: '/settings', Icon: Settings }
 	];
 
 	function initials(name: string) {
@@ -115,16 +122,184 @@
 			{/each}
 		</nav>
 
-		<div class="nav-label future-label">COMING SOON</div>
-		<nav aria-label="Planned modules">
-			{#each futureNavigation as item (item.label)}
-				<div class="nav-disabled" aria-disabled="true" title="This module is not yet available">
+		<div class="nav-label future-label">OPERATIONS</div>
+		<nav aria-label="Operations modules">
+			{#each operationsNavigation as item (item.href)}
+				<a
+					class:active={currentPath === item.href || currentPath.startsWith(item.href + '/')}
+					href={item.href}
+					onclick={() => (mobileNavOpen = false)}
+				>
 					<item.Icon size={18} strokeWidth={1.8} />
 					<span>{item.label}</span>
-					<span class="soon-tag">Soon</span>
-				</div>
+				</a>
 			{/each}
 		</nav>
+
+		{#if role === 'hod' || role === 'principal'}
+			<div class="nav-label">WARNINGS</div>
+			<nav aria-label="Warning management">
+				<a
+					class:active={currentPath === '/hod/warnings' || currentPath.startsWith('/hod/warnings/') || currentPath === '/principal/warnings' || currentPath.startsWith('/principal/warnings/')}
+					href={role === 'hod' ? '/hod/warnings' : '/principal/warnings'}
+					onclick={() => (mobileNavOpen = false)}
+				>
+					<AlertTriangle size={18} strokeWidth={1.8} />
+					<span>Warnings</span>
+				</a>
+			</nav>
+			<div class="nav-label">ASSIGNMENTS</div>
+			<nav aria-label="Assignment management">
+				<a
+					class:active={currentPath.startsWith(role === 'hod' ? '/hod/assignments' : '/principal/assignments')}
+					href={role === 'hod' ? '/hod/assignments' : '/principal/assignments'}
+					onclick={() => (mobileNavOpen = false)}
+				>
+					<ClipboardList size={18} strokeWidth={1.8} />
+					<span>Assignments</span>
+				</a>
+				<a
+					class:active={currentPath.startsWith((role === 'hod' ? '/hod' : '/principal') + '/assignments/monitor')}
+					href={`${role === 'hod' ? '/hod' : '/principal'}/assignments/monitor`}
+					onclick={() => (mobileNavOpen = false)}
+				>
+					<BarChart3 size={18} strokeWidth={1.8} />
+					<span>Monitor</span>
+				</a>
+				{#if role === 'hod'}
+					<a class:active={currentPath.startsWith('/hod/assignments/review')} href="/hod/assignments/review" onclick={() => (mobileNavOpen = false)}>
+						<Star size={18} strokeWidth={1.8} /><span>Review queue</span>
+					</a>
+					<a class:active={currentPath.startsWith('/hod/assignments/overdue')} href="/hod/assignments/overdue" onclick={() => (mobileNavOpen = false)}>
+						<Clock size={18} strokeWidth={1.8} /><span>Overdue</span>
+					</a>
+					<a class:active={currentPath.startsWith('/hod/assignments/history')} href="/hod/assignments/history" onclick={() => (mobileNavOpen = false)}>
+						<History size={18} strokeWidth={1.8} /><span>History</span>
+					</a>
+				{/if}
+				<a
+					class:active={currentPath.startsWith((role === 'hod' ? '/hod' : '/principal') + '/assignments/settings')}
+					href={`${role === 'hod' ? '/hod' : '/principal'}/assignments/settings`}
+					onclick={() => (mobileNavOpen = false)}
+				>
+					<Settings size={18} strokeWidth={1.8} />
+					<span>Assignment settings</span>
+				</a>
+			</nav>
+			<div class="nav-label">LEAVE</div>
+			<nav aria-label="Leave management">
+				<a
+					class:active={currentPath.startsWith(role === 'hod' ? '/hod/leave' : '/principal/leave')}
+					href={role === 'hod' ? '/hod/leave' : '/principal/leave'}
+					onclick={() => (mobileNavOpen = false)}
+				>
+					<CalendarDays size={18} strokeWidth={1.8} />
+					<span>Leave</span>
+				</a>
+				{#if role === 'hod'}
+					<a class:active={currentPath.startsWith('/hod/leave/pending')} href="/hod/leave/pending" onclick={() => (mobileNavOpen = false)}>
+						<Star size={18} strokeWidth={1.8} /><span>Approval queue</span>
+					</a>
+					<a class:active={currentPath.startsWith('/hod/leave/department-availability')} href="/hod/leave/department-availability" onclick={() => (mobileNavOpen = false)}>
+						<Users size={18} strokeWidth={1.8} /><span>Availability</span>
+					</a>
+				{:else}
+					<a class:active={currentPath.startsWith('/principal/leave/holidays')} href="/principal/leave/holidays" onclick={() => (mobileNavOpen = false)}>
+						<CalendarDays size={18} strokeWidth={1.8} /><span>Holidays</span>
+					</a>
+					<a class:active={currentPath.startsWith('/principal/leave/reports')} href="/principal/leave/reports" onclick={() => (mobileNavOpen = false)}>
+						<BarChart3 size={18} strokeWidth={1.8} /><span>Leave reports</span>
+					</a>
+				{/if}
+				<a
+					class:active={currentPath.startsWith((role === 'hod' ? '/hod' : '/principal') + '/leave/calendar')}
+					href={`${role === 'hod' ? '/hod' : '/principal'}/leave/calendar`}
+					onclick={() => (mobileNavOpen = false)}
+				>
+					<Clock size={18} strokeWidth={1.8} />
+					<span>Leave calendar</span>
+				</a>
+			</nav>
+		{/if}
+
+		{#if role === 'student' || role === 'faculty'}
+			<div class="nav-label">WARNINGS</div>
+			<nav aria-label="Warning management">
+				<a
+					class:active={currentPath === '/student/warnings' || currentPath.startsWith('/student/warnings/') || currentPath === '/faculty/warnings' || currentPath.startsWith('/faculty/warnings/')}
+					href={role === 'student' ? '/student/warnings' : '/faculty/warnings'}
+					onclick={() => (mobileNavOpen = false)}
+				>
+					<Mail size={18} strokeWidth={1.8} />
+					<span>My Warnings</span>
+				</a>
+				{#if role === 'faculty'}
+					<a class:active={currentPath.startsWith('/faculty/assignments')} href="/faculty/assignments" onclick={() => (mobileNavOpen = false)}>
+						<ClipboardList size={18} strokeWidth={1.8} /><span>My Assignments</span>
+					</a>
+					<a class:active={currentPath.startsWith('/faculty/leave')} href="/faculty/leave" onclick={() => (mobileNavOpen = false)}>
+						<CalendarDays size={18} strokeWidth={1.8} /><span>My Leave</span>
+					</a>
+					<a class:active={currentPath.startsWith('/faculty/leave/apply')} href="/faculty/leave/apply" onclick={() => (mobileNavOpen = false)}>
+						<Star size={18} strokeWidth={1.8} /><span>Apply for leave</span>
+					</a>
+				{/if}
+			</nav>
+		{/if}
+
+		{#if role === 'university_admin'}
+			<div class="nav-label">WARNING MASTERS</div>
+			<nav aria-label="Warning master settings">
+				<a
+					class:active={currentPath === '/admin/warnings' || currentPath.startsWith('/admin/warnings/')}
+					href="/admin/warnings"
+					onclick={() => (mobileNavOpen = false)}
+				>
+					<AlertTriangle size={18} strokeWidth={1.8} />
+					<span>Warnings</span>
+				</a>
+				<a
+					class:active={currentPath.startsWith('/admin/warnings/categories')}
+					href="/admin/warnings/categories"
+					onclick={() => (mobileNavOpen = false)}
+				>
+					<FileText size={18} strokeWidth={1.8} />
+					<span>Categories</span>
+				</a>
+				<a
+					class:active={currentPath.startsWith('/admin/warnings/severities')}
+					href="/admin/warnings/severities"
+					onclick={() => (mobileNavOpen = false)}
+				>
+					<BarChart3 size={18} strokeWidth={1.8} />
+					<span>Severity levels</span>
+				</a>
+				<a
+					class:active={currentPath.startsWith('/admin/warnings/templates')}
+					href="/admin/warnings/templates"
+					onclick={() => (mobileNavOpen = false)}
+				>
+					<ClipboardList size={18} strokeWidth={1.8} />
+					<span>Templates</span>
+				</a>
+				<a
+					class:active={currentPath.startsWith('/admin/warnings/settings')}
+					href="/admin/warnings/settings"
+					onclick={() => (mobileNavOpen = false)}
+				>
+					<Settings size={18} strokeWidth={1.8} />
+					<span>Settings</span>
+				</a>
+				<a
+					class:active={currentPath.startsWith('/admin/warnings/escalation-rules')}
+					href="/admin/warnings/escalation-rules"
+					onclick={() => (mobileNavOpen = false)}
+				>
+					<Shuffle size={18} strokeWidth={1.8} />
+					<span>Escalation rules</span>
+				</a>
+			</nav>
+		{/if}
 
 		<div class="sidebar-bottom">
 			<div class="security-note">

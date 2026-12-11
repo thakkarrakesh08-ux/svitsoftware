@@ -2,7 +2,8 @@ import { useState } from 'react';
 import {
   Bell, BookOpen, Building2, CalendarDays, ChartNoAxesCombined, ClipboardCheck,
   FileText, GraduationCap, Languages, LayoutDashboard, LogOut, Menu,
-  PanelLeftClose, PanelLeftOpen, Settings, Users, UserCheck, X,
+  PanelLeftClose, PanelLeftOpen, Settings, Users, UserCheck, X, Shield,
+  UserRound, Activity,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
@@ -20,6 +21,11 @@ const items = [
   { path: '/notifications', key: 'notifications', icon: Bell, roles: ['university_admin', 'principal', 'hod', 'faculty'] },
   { path: '/reports', key: 'reports', icon: ChartNoAxesCombined, roles: ['university_admin', 'principal', 'hod', 'faculty'] },
   { path: '/settings', key: 'settings', icon: Settings, roles: ['university_admin', 'principal', 'hod'] },
+  { path: '/admin/users', key: 'adminUsers', icon: Users, roles: ['university_admin', 'principal', 'hod'] },
+  { path: '/admin/roles', key: 'adminRoles', icon: Shield, roles: ['university_admin', 'principal', 'hod'] },
+  { path: '/admin/permissions', key: 'adminPermissions', icon: FileText, roles: ['university_admin', 'principal', 'hod'] },
+  { path: '/admin/role-permissions', key: 'adminRolePermissions', icon: Shield, roles: ['university_admin'] },
+  { path: '/admin/user-activity', key: 'adminUserActivity', icon: Activity, roles: ['university_admin', 'principal', 'hod'] },
 ];
 
 const roleLabels = {
@@ -28,6 +34,11 @@ const roleLabels = {
   faculty: 'faculty',
   admin: 'admin',
   university_admin: 'universityAdmin',
+  adminUsers: 'userManagement',
+  adminRoles: 'roleManagement',
+  adminPermissions: 'permissionManagement',
+  adminRolePermissions: 'permissionMatrix',
+  adminUserActivity: 'userActivity',
 };
 
 function initials(name) {

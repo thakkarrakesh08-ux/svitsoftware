@@ -93,7 +93,7 @@ Provide the three `PUBLIC_` variables to the production process as well.
 - Protected routes: `/admin/colleges`, `/admin/colleges/new`, `/admin/colleges/[id]`, `/admin/colleges/[id]/edit`, and `/admin/colleges/export.csv`. `/colleges` redirects to the managed listing.
 - The private `college-assets` Supabase Storage bucket is created by migration 009. Logo uploads accept verified PNG/JPEG/WebP content up to 5 MiB. Server routes issue short-lived signed URLs; do not make this bucket public.
 - Immutable database audit records for university, college, department, role-assignment, and academic-year changes.
-- Navigation for future modules is visible but disabled and labelled **Soon**. Only Dashboard, University, and Colleges are functional.
+- All sidebar modules are functional: Dashboard, University, Colleges, Academic Structure masters, Users & Roles (`/admin/users`), Students (`/admin/students`), Faculty (`/admin/faculty`), Attendance (`/admin/attendance`), Warnings (`/admin/warnings`), Assignments (`/admin/assignments`), Leave (`/admin/leave`), Proxy (`/admin/proxy`), and Settings (`/settings`).
 
 ## Verification checklist
 
@@ -125,5 +125,5 @@ Then verify with provisioned Supabase accounts:
 - Live migrations, storage RLS behavior, email delivery, and end-to-end authentication require a configured Supabase project and cannot be verified with repository-only checks.
 - Demo seed data is optional and contains only a demo university and 10 colleges.
 - College portal sign-in and theme application for non-admin Principal/Faculty/Student sessions are not implemented yet; `loadCollegeTheme()` provides the tenant-scoped server helper for that future portal.
-- Phase 2 does not implement department, branch, academic structure, user/role administration, student/faculty management, attendance, warnings, assignments, leave, proxy, reports, or settings workflows.
+- Phase 2 does not implement department, branch, academic structure, user/role administration, student/faculty management, attendance, warnings, assignments, leave, proxy, reports, or settings workflows. Those modules are implemented in later phases: Phase 3 academic structure, Phase 4 users/roles/permissions (migration 011), Phase 5 students (012), Phase 6 faculty (015), Phase 7 timetable (016), Phase 8 attendance settings/statuses (017), Phase 9 corrections (018), and Phase 10 warnings/leave/proxy plus scoped write policies for the Phase 6–9 masters (019). Apply migrations 011–019 in order for the corresponding modules to load data; module pages report a clear “apply migration …” message when a required table is missing.
 - The dashboard's faculty and student totals are based on existing active faculty memberships and student records respectively. Empty source tables correctly produce zero.

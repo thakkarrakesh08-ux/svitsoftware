@@ -14,7 +14,7 @@ The active web app provides the University Super Admin foundation; the existing 
 - Faculty attendance, lesson-plan submission/review/completion with audit history, department notifications with read/acknowledgement receipts, and internal class assignments.
 - PDF and Excel exports for attendance reports.
 
-Google Classroom OAuth, file uploads, student assignment submissions/receipts, leave/proxy workflows, push notifications, and production deployment automation remain unimplemented. These integrations require server-side OAuth/token storage, student identity mapping, or infrastructure not present in the repository; the app does not simulate them.
+Google Classroom OAuth, file uploads beyond student photos/documents and college branding, student assignment submissions/receipts, push notifications, and production deployment automation remain unimplemented. These integrations require server-side OAuth/token storage, student identity mapping, or infrastructure not present in the repository; the app does not simulate them. Warnings, leave, and proxy (substitute faculty) workflows are implemented in the SvelteKit Super Admin app backed by migrations `202612100019_phase10_warnings_leave_proxy.sql`, `202612100020_phase10_warning_management.sql`, and `202612100021_phase10_warning_spec_columns.sql`.
 
 ## Architecture
 
@@ -34,10 +34,10 @@ For SvelteKit setup, Super Admin bootstrap, Phase 1–2 capabilities, storage co
 
 1. Create a Supabase project and enable **Authentication → Providers → Email**. Disable public sign-ups; provision college users through the Supabase Dashboard or an administrator-controlled process.
 2. Apply migrations in order using either:
-   - Supabase Dashboard → **SQL Editor**: run migrations `202612080001` through `202612090009` in filename order; or
+   - Supabase Dashboard → **SQL Editor**: run migrations `202612080001` through `202612090010` in filename order; or
    - Supabase CLI: link the project and run `supabase db push` (the CLI is not required by this repository; it applies all pending migrations).
 
-   Migrations 002–006 add dashboard attendance summaries, scoped student updates, database-enforced timetable conflict checks, faculty attendance, lesson plans/notifications, and assignments. Migration 007 adds the university/college hierarchy and role memberships, backfills existing users into a Legacy University/College, and keeps existing academic records. Migration 008 adds audit logging and Super Admin safeguards. Migration 009 incrementally adds University/College profiles, tenant-scoped validation, and the private `college-assets` bucket/policies. Run each migration once in order.
+   Migrations 002–006 add dashboard attendance summaries, scoped student updates, database-enforced timetable conflict checks, faculty attendance, lesson plans/notifications, and assignments. Migration 007 adds the university/college hierarchy and role memberships, backfills existing users into a Legacy University/College, and keeps existing academic records. Migration 008 adds audit logging and Super Admin safeguards. Migration 009 incrementally adds University/College profiles, tenant-scoped validation, and the private `college-assets` bucket/policies. Migration 010 adds Phase 3 dynamic academic structure masters (departments, programmes, branches, semesters, divisions, subjects, subject mappings), configurable master options, RLS, validation triggers, bulk import, and dashboard live counts. Run each migration once in order.
 3. Copy the project URL and **anon/public** key from Project Settings → API. Never use the service-role key in the app or API.
 4. Create Auth users in Authentication → Users. For each user, copy the Auth user UUID. Provision a university/college/department and a role membership from the SQL Editor. For a new installation, an example setup is:
 
@@ -143,7 +143,137 @@ See the [SvelteKit administration guide](./docs/phase1-sveltekit.md) for trusted
 npm run dev:frontend
 ```
 
-Open `http://localhost:5173`. Only the Supabase anon/public key belongs in `PUBLIC_` variables. The SvelteKit server verifies sessions and role assignments and uses PostgreSQL RLS for tenant isolation.
+Open `http://localhost:5173` for the web app. Port `4000` is the API only; opening its root URL returns the `EduTrack API is running.` status message. The SvelteKit dev server listens on port `5173` and binds to all interfaces for workspace/container previews. Only the Supabase anon/public key belongs in `PUBLIC_` variables. The SvelteKit server verifies sessions and role assignments and uses PostgreSQL RLS for tenant isolation.
+
+## Phase 3: Dynamic Academic Structure Management
+
+Phase 3 adds a fully dynamic academic structure master for every college under the university, managed by the University Super Admin through the SvelteKit web app. Nothing is hardcoded: departments, programmes, branches, semesters, divisions, subjects, subject mappings, and configurable master options are all tenant-scoped master records.
+
+### Database (incremental migration)
+
+Apply `supabase/migrations/202612090010_phase3_academic_structure.sql` after migrations 001 through 009. It:
+
+- Extends `departments` and `subjects` with tenant, audit, contact, and HOD fields without recreating them.
+- Adds `programmes`, `branches`, `semesters`, `divisions`, `branch_subjects`, and `academic_master_options`.
+- Adds composite foreign keys `(id, college_id, university_id)` so every child record is bound to its college and university.
+- Adds case-insensitive unique code indexes within scope, non-negative intake/credits/hours checks, positive capacity checks, and effective-dated non-overlapping subject-mapping validation.
+- Adds RLS policies and tenant-scoped helper functions (`can_manage_academic_structure`, `can_read_academic_structure`, `can_read_academic_branch`) so Super Admin manages all, Principal reads their college, HOD reads their department, and Faculty/Students read only permitted structures.
+- Adds the transaction-safe `import_academic_rows(text, jsonb)` RPC (all-or-nothing, Super Admin only) and extends `university_dashboard_summary()` with `total_departments`, `total_programmes`, `total_branches`, `total_semesters`, `total_divisions`, and `total_subjects`.
+
+### SvelteKit routes
+
+All routes require an active University Super Admin membership:
+
+| Route | Purpose |
+|---|---|
+| `/admin/academic-structure` | College structure tree explorer and master shortcuts |
+| `/admin/departments`, `new`, `[id]/edit` | Departments list, create, edit |
+| `/admin/programmes`, `new`, `[id]/edit` | Programmes list, create, edit |
+| `/admin/branches`, `new`, `[id]/edit` | Branches list, create, edit |
+| `/admin/semesters`, `new`, `[id]/edit` | Semesters list, create, edit |
+| `/admin/divisions`, `new`, `[id]/edit` | Divisions list, create, edit |
+| `/admin/subjects`, `new`, `[id]/edit` | Subjects list, create, edit |
+| `/admin/subject-mapping`, `new`, `[id]/edit` | Branch–semester subject mappings |
+| `/admin/academic-structure/import` | CSV/Excel preview and transaction-safe import |
+| `/admin/academic-structure/export.csv`, `export.xls` | Academic structure report exports |
+| `/admin/reports/academic-structure` | College/department/branch/semester/subject reports |
+
+Features:
+- Dependent cascading dropdowns (University → College → Department → Programme → Branch → Academic Year → Semester → Division → Subject), validated server-side.
+- Expandable/collapsible academic structure tree with active/inactive status and edit links.
+- Bulk import with downloadable templates, row-wise preview, duplicate detection, row-wise errors, transaction-safe import, and import summary.
+- Soft deactivation only; referenced historical records are never deleted.
+- HOD mapping validation: an active HOD membership in the same college and department.
+
+### Dashboard
+
+The Super Admin dashboard (`/dashboard`) shows live RLS-scoped counts for departments, programmes, branches, semesters, divisions, and subjects, plus academic-structure shortcut links to each master list and the structure explorer.
+
+## Phase 10: Warning Management
+
+Phase 10 adds a complete warning lifecycle management system across HOD, Principal, Student, Faculty, and University Admin roles in the SvelteKit web app. Warnings are tenant-scoped and track issuance, acknowledgement, replies, escalations, and history.
+
+### Database (incremental migrations)
+
+Apply `supabase/migrations/202612100019_phase10_warnings_leave_proxy.sql`, `202612100020_phase10_warning_management.sql`, and `202612100021_phase10_warning_spec_columns.sql` after migrations 001 through 010. They create the warning tables (`warnings`, `warning_recipients`, `warning_replies`, `warning_reply_documents`, `warning_events`, `warning_escalations`, `warning_suggestions`, `warning_severity_levels`, `warning_categories`, `warning_templates`, `warning_settings`, `warning_escalation_rules`, `warning_sequences`), add spec columns (`warning_number`, `respond_by`, `action_deadline`, `delivery_status`, `delivered_at`, `reply_type`, `old_status`, `new_status`, `escalated_to`, `recipient_type`), and add security-definer RPCs and immutability triggers.
+
+### SvelteKit routes
+
+**HOD** (`/hod/warnings/*`) — issue warnings, manage recipients, view pending/replied/escalated warnings, escalate/resolve/cancel/archive, review suggestions, export letters/CSV/XLS/PDF.
+
+**Principal** (`/principal/warnings`) — university-wide warning dashboard with status filters and stats.
+
+**Student** (`/student/warnings`, `/student/warnings/[id]`) — view warnings issued to them, acknowledge, submit replies with supporting documents, download signed document URLs.
+
+**Faculty** (`/faculty/warnings`, `/faculty/warnings/[id]`) — same recipient workflow as students.
+
+**University Admin** (`/admin/warnings/*`, `/admin/warnings/categories`, `/admin/warnings/severities`, `/admin/warnings/templates`, `/admin/warnings/settings`, `/admin/warnings/escalation-rules`) — issue warnings, manage dynamic masters (categories, severity levels, templates, settings, escalation rules), export registers.
+
+### Features
+- Auto-generated sequential warning numbers (`W-YYYY-LEXXXXX`).
+- Multi-recipient support (students and faculty per warning).
+- Per-recipient status tracking (pending → viewed → acknowledged → replied → resolved).
+- Reply workflow with document uploads and signed download URLs.
+- Escalation to HOD/Principal/University Admin with audit trail.
+- Suggestion workflow with HOD review (approve/reject).
+- PDF warning letters with college logo and Gujarati/English support.
+- CSV, Excel, and PDF export of warning registers.
+- Dynamic master settings: categories, severity levels, templates, notification settings, escalation rules.
+
+## Phase 11: Faculty Assignment Management
+
+Phase 11 adds faculty work assignments with a full lifecycle — draft, publish to individual/group/department/college/university recipients, per-recipient acknowledgement, progress, document submission, HOD/Principal review, return-for-revision and resubmission, reminders, escalations, due-date extensions, monitoring, and reports — across HOD, Principal, Faculty, and University Admin roles in the SvelteKit web app. Scope is always derived server-side from `user_roles` (`current_university_id()` / `current_college_id()` / `current_department_id()`); the browser never supplies the authoritative college or department. The legacy class-assignment page at `/admin/assignments` is unchanged and now also links to the Phase 11 faculty-work panel.
+
+### Database (incremental migration)
+
+Apply `supabase/migrations/202612100022_phase11_assignment_management.sql` after migrations 001–021. It creates the masters (`assignment_categories`, `assignment_priorities`, `assignment_statuses`, `assignment_types`, `assignment_settings`, `assignment_sequences`), the core tables (`faculty_assignments`, `assignment_recipients`, `assignment_submissions`, `assignment_submission_documents`, `assignment_reviews`, `assignment_events`, `assignment_comments`, `assignment_reminders`, `assignment_escalations`, `assignment_due_extensions`), privacy-preserving RLS, a private `assignment-documents` storage bucket with signed-URL access, notification fan-out through the existing `notifications` tables, a `pg_cron` overdue refresh (every 15 minutes), and `SECURITY DEFINER` RPCs for every state transition (draft upsert, publish, acknowledge, progress, submission, review, extend, cancel, reopen, instructions update, comment, remind, escalate/resolve, overdue refresh, warning suggestions, settings upsert). Publishing is atomic: if any recipient is invalid for the caller's scope or assignment type, nothing is created. Overdue suggestions only create reviewable warning *suggestions* — they never issue warnings directly. See [docs/phase11-assignments-testing-report.md](./docs/phase11-assignments-testing-report.md) for the verification record.
+
+### SvelteKit routes
+
+**HOD** (`/hod/assignments/*`) — create/edit drafts (individual, group, department-wide), publish, monitor per-assignment and department-wide, review queue and pending-review, overdue list, recipient lists, append-only history, read-only effective settings.
+
+**Principal** (`/principal/assignments/*`) — college-scoped create/edit drafts (individual, department-wide, college-wide), monitor, department-wise and HOD-wise completion rollups, overdue-by-faculty, college settings overrides.
+
+**Faculty** (`/faculty/assignments`, `/faculty/assignments/[id]`) — my assignments with acknowledge, start work, progress updates, draft autosave, versioned submissions with documents, comments, and full per-recipient history.
+
+**University Admin** (`/admin/assignments/[id]`, `/admin/assignments/reports`, `/admin/assignments/settings`, `/admin/assignments/categories|priorities|statuses|types`) — university-wide detail, reports (by assignment/department/college/faculty), university-level settings with per-college overrides selected via `?collegeId=`, and dynamic master CRUD.
+
+**APIs** (`/api/assignments/export.csv|xls|pdf`, `/api/assignments/documents/signed`) — scoped CSV/Excel/PDF exports and authorized signed document URLs.
+
+### Features
+- Draft → publish → per-recipient lifecycle (`assigned → acknowledged → in_progress → submitted/late_submitted → under_review → approved/rejected/returned_for_revision → resubmitted`), with group recipients tracked independently.
+- Server-derived effective status: open work past its (possibly extended) due date is `overdue`; returned work past its revision deadline is `overdue`; cancelled and valid submitted work never count as overdue.
+- Versioned submissions with per-assignment file-type/size/version limits validated server-side, private-bucket uploads, and signed download URLs.
+- Review with approve/return/reject, optional marks, revision deadlines and counts; due-date extensions and instruction updates are authorized, recorded, and notified.
+- Reminders (idempotent per recipient/day) and escalations with resolution tracking; append-only event history and shared/private comments.
+- Monitoring dashboards and exports (CSV/XLS/PDF) for HOD, Principal, and University Admin, all scoped server-side.
+- Google Classroom integration is intentionally inert (`not_connected`, Phase 17 seam); no fake connection state is presented.
+
+## Phase 12: Faculty Leave Management & Approval Workflow
+
+Phase 12 adds complete faculty leave management — dynamic leave types, per-college policies and entitlements, holidays and weekly-off rules, multi-step approvals (HOD → Principal → University Admin, configurable per college/department/leave type/duration), half-day sessions, emergency leave, clarification loops, pending amendments, approved-leave cancellation with ledger reversal, approver delegation, an append-only balance ledger with request-and-approve manual adjustments, department staffing conflict warnings, read-only timetable impact, private documents, audit history, calendars, and 19 role-scoped reports with CSV/Excel/PDF/Print exports — across Faculty, HOD, Principal, and University Admin roles in the SvelteKit web app. Nothing about entitlements is hardcoded: the seeded types (CL, SL, EL, PL, ML, OD, MAT, PAT, CO, SPL, LWP, OTH) carry **no policies**, so each college defines its own entitlements in Leave Policies. The legacy Phase 10 `public.leave_requests` table is untouched; `/admin/leave` now serves the Phase 12 dashboard.
+
+### Database (incremental migration)
+
+Apply `supabase/migrations/202612110023_phase12_faculty_leave_management.sql` after migrations 001–022. It creates `leave_settings`, `leave_sequences`, `leave_types`, `leave_policies`, `leave_holidays`, `leave_weekly_off_rules`, `leave_approval_workflows` (+ steps), `leave_applications` (+ day-wise calculation rows), `leave_documents`, `leave_approval_steps`, `leave_balance_accounts`, immutable `leave_balance_transactions`, `leave_balance_adjustments`, `leave_delegations`, and append-only `leave_events`, with deny-by-default RLS on every table, a private `faculty-leave-documents` storage bucket (signed URLs only after server authorization), in-app notifications through the existing notification tables, and `SECURITY DEFINER` RPCs (`SET search_path = ''`, `PUBLIC` revoked) for preview/submit, approval, clarification, cancellation, amendment, balance ensure/ledger, adjustments, delegations, master upserts, timetable impact, and keyword-seeded masters per new university (12 types, university settings, `DEFAULT_HOD_PRINCIPAL` workflow — no entitlements). Approving debits the ledger exactly once (row lock + idempotency guard); cancellation posts a reversal entry — original ledger rows are never edited. A missing policy is a Configuration Warning (application allowed, no debit), never a fabricated entitlement. See [docs/phase12-faculty-leave-testing-report.md](./docs/phase12-faculty-leave-testing-report.md) for the verification record.
+
+### SvelteKit routes
+
+**Faculty** (`/faculty/leave`, `/faculty/leave/apply`, `/faculty/leave/[id]`, `/faculty/leave/balance`, `/faculty/leave/history`, `/faculty/leave/calendar`) — own dashboard with balance snapshot, server-side calculation preview before submit, clarification replies, pending amendments, document uploads, pending cancellation, and approved-cancellation requests.
+
+**HOD** (`/hod/leave`, `/hod/leave/pending`, `/hod/leave/[id]`, `/hod/leave/calendar`, `/hod/leave/history`, `/hod/leave/department-availability`) — department-scoped queue with approve/reject/clarification at the HOD step, cancellation decisions, month calendar, audit history, and a date-range availability matrix.
+
+**Principal** (`/principal/leave`, `/principal/leave/[id]`, `/principal/leave/calendar`, `/principal/leave/holidays`, `/principal/leave/reports`) — college-scoped approvals and cancellations, balance-adjustment requests/decisions for own college, college holidays + weekly-off rules (with CSV import), calendar, and all 19 reports.
+
+**University Admin** (`/admin/leave`, `/admin/leave/[id]`, `/admin/leave/types`, `/admin/leave/policies`, `/admin/leave/holidays`, `/admin/leave/workflows`, `/admin/leave/settings`, `/admin/leave/reports`, `/admin/leave/history`) — university-wide dashboard with per-college/per-type aggregates, adjustment approvals, approver delegations, and dynamic master CRUD for types, policies (annual/monthly/manual accrual), holidays, workflows, and university/college settings.
+
+**APIs** (`/api/leave/export.csv|xls|pdf`, `/api/leave/documents/signed`) — role-scoped report exports and authorized signed document URLs (re-checked via `leave_document_can_read`).
+
+### Features & boundaries
+- Server-side day calculation honours college settings: holidays/weekly-offs counted or excluded, half-day sessions with configurable names, emergency bypass of notice/past-date rules, overlap and balance checks (pending reservation optional).
+- Multi-step approval with remarks mandatory for reject/clarification, self-approval blocked, delegation honoured with the original approver recorded, and types with `requires_approval = false` auto-approved with an immediate single ledger debit.
+- Balance integrity: credits post as ledger entries, approval debits exactly once, cancellation reversals restore balance without touching history, manual adjustments need a separate approver (requester cannot self-decide), and events/ledger rows are append-only (update/delete blocked by RLS).
+- Department staffing overlaps and published-timetable lecture impact are shown to approvers as warnings/read-only seam — no proxy allocation happens in Phase 12 (Phase 13). Notifications use the existing in-app system only; no email/SMS/WhatsApp/push is claimed.
 
 ## Run React Web (legacy portal)
 
@@ -222,4 +352,4 @@ The backend tests cover request validation and authorization boundaries that can
 - User/profile provisioning and initial department/class/subject setup are administrator-operated through Supabase; the client does not expose self-signup or role changes.
 - Attendance reports honor the caller's row-level scope. Late counts as attended in the displayed student percentage; On Leave is excluded from that percentage's denominator.
 - Faculty can see students only for classes with an assigned timetable entry. HOD sees their own department; Principal/Admin have institution-wide access.
-- Google Classroom, coursework attachment uploads, student assignment submissions/receipts, leave/proxy workflows, push notifications, warning management, and production deployment automation remain unimplemented. Private University/College branding logos are supported through the `college-assets` bucket.
+- Google Classroom, student assignment submissions/receipts, proxy workflows (Phase 13 seam — Phase 12 leave only shows timetable impact read-only), push notifications, and production deployment automation remain unimplemented (faculty assignment document uploads are implemented by Phase 11; faculty leave management by Phase 12). Private University/College branding logos are supported through the `college-assets` bucket.

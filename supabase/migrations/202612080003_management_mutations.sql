@@ -1,3 +1,4 @@
+drop policy if exists students_update_scope on public.students;
 create policy students_update_scope on public.students
   for update to authenticated
   using (

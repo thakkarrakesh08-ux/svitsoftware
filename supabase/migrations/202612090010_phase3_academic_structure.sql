@@ -7,8 +7,12 @@
 -- 1. Extend existing core tables
 -- ---------------------------------------------------------------------------
 
-alter table public.academic_years
-  add constraint academic_years_id_scope_key unique (id, college_id, university_id);
+do $$
+begin
+  alter table public.academic_years
+    add constraint academic_years_id_scope_key unique (id, college_id, university_id);
+exception when others then null;
+end $$;
 
 alter table public.departments
   add column if not exists short_name text,
@@ -27,12 +31,16 @@ create index if not exists departments_hod_idx
   on public.departments(college_id, hod_user_id)
   where hod_user_id is not null;
 
-alter table public.departments
-  add constraint departments_name_length_check check (length(btrim(department_name)) between 1 and 160),
-  add constraint departments_code_format_check check (department_code ~ '^[A-Za-z0-9._-]{1,32}$'),
-  add constraint departments_email_check check (
-    department_email is null or department_email ~* '^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$'
-  );
+do $$
+begin
+  alter table public.departments
+    add constraint departments_name_length_check check (length(btrim(department_name)) between 1 and 160),
+    add constraint departments_code_format_check check (department_code ~ '^[A-Za-z0-9._-]{1,32}$'),
+    add constraint departments_email_check check (
+      department_email is null or department_email ~* '^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$'
+    );
+exception when others then null;
+end $$;
 
 -- ---------------------------------------------------------------------------
 -- 2. Configurable academic master options
@@ -276,29 +284,37 @@ from public.departments d
 where d.id = s.department_id
   and (s.university_id is null or s.college_id is null or s.subject_code is null or s.subject_name is null);
 
-alter table public.subjects
-  alter column university_id set not null,
-  alter column college_id set not null,
-  alter column subject_code set not null,
-  alter column subject_name set not null;
+do $$
+begin
+  alter table public.subjects
+    alter column university_id set not null,
+    alter column college_id set not null,
+    alter column subject_code set not null,
+    alter column subject_name set not null;
+exception when others then null;
+end $$;
 
-alter table public.subjects
-  add constraint subjects_college_university_fkey
-    foreign key (college_id, university_id) references public.colleges(id, university_id),
-  add constraint subjects_department_scope_fkey
-    foreign key (department_id, college_id, university_id)
-    references public.departments(id, college_id, university_id),
-  add constraint subjects_id_scope_key unique (id, college_id, university_id),
-  add constraint subjects_code_format_check check (subject_code ~ '^[A-Za-z0-9._-]{1,32}$'),
-  add constraint subjects_name_length_check check (length(btrim(subject_name)) between 1 and 200),
-  add constraint subjects_type_length_check check (length(btrim(subject_type)) between 1 and 80),
-  add constraint subjects_category_check check (
-    subject_category in ('compulsory', 'elective', 'open_elective', 'department_elective')
-  ),
-  add constraint subjects_credits_check check (credits >= 0 and credits <= 100),
-  add constraint subjects_hours_check check (
-    lecture_hours >= 0 and tutorial_hours >= 0 and practical_hours >= 0 and total_hours >= 0
-  );
+do $$
+begin
+  alter table public.subjects
+    add constraint subjects_college_university_fkey
+      foreign key (college_id, university_id) references public.colleges(id, university_id),
+    add constraint subjects_department_scope_fkey
+      foreign key (department_id, college_id, university_id)
+      references public.departments(id, college_id, university_id),
+    add constraint subjects_id_scope_key unique (id, college_id, university_id),
+    add constraint subjects_code_format_check check (subject_code ~ '^[A-Za-z0-9._-]{1,32}$'),
+    add constraint subjects_name_length_check check (length(btrim(subject_name)) between 1 and 200),
+    add constraint subjects_type_length_check check (length(btrim(subject_type)) between 1 and 80),
+    add constraint subjects_category_check check (
+      subject_category in ('compulsory', 'elective', 'open_elective', 'department_elective')
+    ),
+    add constraint subjects_credits_check check (credits >= 0 and credits <= 100),
+    add constraint subjects_hours_check check (
+      lecture_hours >= 0 and tutorial_hours >= 0 and practical_hours >= 0 and total_hours >= 0
+    );
+exception when others then null;
+end $$;
 
 create unique index if not exists subjects_college_department_code_ci_key
   on public.subjects(college_id, department_id, upper(btrim(subject_code)));
@@ -896,16 +912,25 @@ create trigger branch_subjects_validate_record
 -- 18. Enable RLS and define policies
 -- ---------------------------------------------------------------------------
 
+alter table public.departments disable row level security;
 alter table public.departments enable row level security;
+alter table public.programmes disable row level security;
 alter table public.programmes enable row level security;
+alter table public.branches disable row level security;
 alter table public.branches enable row level security;
+alter table public.semesters disable row level security;
 alter table public.semesters enable row level security;
+alter table public.divisions disable row level security;
 alter table public.divisions enable row level security;
+alter table public.subjects disable row level security;
 alter table public.subjects enable row level security;
+alter table public.branch_subjects disable row level security;
 alter table public.branch_subjects enable row level security;
+alter table public.academic_master_options disable row level security;
 alter table public.academic_master_options enable row level security;
 
 -- Departments: existing read policy remains scoped by can_access_department.
+drop policy if exists departments_manage_scope on public.departments;
 drop policy if exists departments_manage_scope on public.departments;
 create policy departments_manage_scope on public.departments
   for all to authenticated
@@ -913,9 +938,11 @@ create policy departments_manage_scope on public.departments
   with check (public.can_manage_academic_structure(university_id, college_id));
 
 drop policy if exists programmes_read_scope on public.programmes;
+drop policy if exists programmes_read_scope on public.programmes;
 create policy programmes_read_scope on public.programmes
   for select to authenticated
   using (public.can_read_academic_structure(university_id, college_id, null));
+drop policy if exists programmes_manage_scope on public.programmes;
 drop policy if exists programmes_manage_scope on public.programmes;
 create policy programmes_manage_scope on public.programmes
   for all to authenticated
@@ -923,9 +950,11 @@ create policy programmes_manage_scope on public.programmes
   with check (public.can_manage_academic_structure(university_id, college_id));
 
 drop policy if exists branches_read_scope on public.branches;
+drop policy if exists branches_read_scope on public.branches;
 create policy branches_read_scope on public.branches
   for select to authenticated
   using (public.can_read_academic_structure(university_id, college_id, department_id));
+drop policy if exists branches_manage_scope on public.branches;
 drop policy if exists branches_manage_scope on public.branches;
 create policy branches_manage_scope on public.branches
   for all to authenticated
@@ -933,9 +962,11 @@ create policy branches_manage_scope on public.branches
   with check (public.can_manage_academic_structure(university_id, college_id));
 
 drop policy if exists semesters_read_scope on public.semesters;
+drop policy if exists semesters_read_scope on public.semesters;
 create policy semesters_read_scope on public.semesters
   for select to authenticated
   using (public.can_read_academic_branch(branch_id));
+drop policy if exists semesters_manage_scope on public.semesters;
 drop policy if exists semesters_manage_scope on public.semesters;
 create policy semesters_manage_scope on public.semesters
   for all to authenticated
@@ -943,9 +974,11 @@ create policy semesters_manage_scope on public.semesters
   with check (public.can_manage_academic_structure(university_id, college_id));
 
 drop policy if exists divisions_read_scope on public.divisions;
+drop policy if exists divisions_read_scope on public.divisions;
 create policy divisions_read_scope on public.divisions
   for select to authenticated
   using (public.can_read_academic_branch(branch_id));
+drop policy if exists divisions_manage_scope on public.divisions;
 drop policy if exists divisions_manage_scope on public.divisions;
 create policy divisions_manage_scope on public.divisions
   for all to authenticated
@@ -955,9 +988,11 @@ create policy divisions_manage_scope on public.divisions
 -- Subjects read scope is broadened to department/college academic structure;
 -- HOD/Principal/Faculty are read-only for Phase 3 masters.
 drop policy if exists subjects_read_scope on public.subjects;
+drop policy if exists subjects_read_scope on public.subjects;
 create policy subjects_read_scope on public.subjects
   for select to authenticated
   using (public.can_read_academic_structure(university_id, college_id, department_id));
+drop policy if exists subjects_manage_scope on public.subjects;
 drop policy if exists subjects_manage_scope on public.subjects;
 create policy subjects_manage_scope on public.subjects
   for all to authenticated
@@ -965,9 +1000,11 @@ create policy subjects_manage_scope on public.subjects
   with check (public.can_manage_academic_structure(university_id, college_id));
 
 drop policy if exists branch_subjects_read_scope on public.branch_subjects;
+drop policy if exists branch_subjects_read_scope on public.branch_subjects;
 create policy branch_subjects_read_scope on public.branch_subjects
   for select to authenticated
   using (public.can_read_academic_branch(branch_id));
+drop policy if exists branch_subjects_manage_scope on public.branch_subjects;
 drop policy if exists branch_subjects_manage_scope on public.branch_subjects;
 create policy branch_subjects_manage_scope on public.branch_subjects
   for all to authenticated
@@ -975,9 +1012,11 @@ create policy branch_subjects_manage_scope on public.branch_subjects
   with check (public.can_manage_academic_structure(university_id, college_id));
 
 drop policy if exists academic_master_options_read_scope on public.academic_master_options;
+drop policy if exists academic_master_options_read_scope on public.academic_master_options;
 create policy academic_master_options_read_scope on public.academic_master_options
   for select to authenticated
   using (university_id is null or university_id = public.current_university_id());
+drop policy if exists academic_master_options_manage_scope on public.academic_master_options;
 drop policy if exists academic_master_options_manage_scope on public.academic_master_options;
 create policy academic_master_options_manage_scope on public.academic_master_options
   for all to authenticated

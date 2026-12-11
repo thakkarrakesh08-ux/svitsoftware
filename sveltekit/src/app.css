@@ -533,3 +533,31 @@ tbody tr:last-child td { border-bottom: 0; }
 	.detail-actions .secondary-button { width: 100%; }
 	.audit-item time { align-items: flex-end; flex-direction: column; }
 }
+
+/* Phase 11: assignment management */
+.status-pill.danger { color: #b3261e; background: #fdecea; }
+.status-pill.pending { color: #9a6d2d; background: #fbf3e7; }
+.status-pill.info { color: #1d6fb8; background: #e8f1fb; }
+.progress-track { min-width: 90px; height: 8px; border-radius: 99px; background: #e6ebf2; overflow: hidden; }
+.progress-bar { height: 100%; background: #1d6fb8; border-radius: 99px; }
+.progress-cell { display: flex; align-items: center; gap: 7px; font-size: 10px; color: #53647a; }
+.assignment-form-section { margin-bottom: 16px; }
+.checkbox-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 7px; max-height: 300px; overflow: auto; padding: 4px; }
+.checkbox-option { display: flex; gap: 8px; align-items: flex-start; padding: 9px 10px; border: 1px solid #e1e6ee; border-radius: 8px; font-size: 11px; color: #35445c; background: #fff; cursor: pointer; }
+.checkbox-option input { margin-top: 2px; }
+.checkbox-option small { display: block; color: #8490a2; font-size: 10px; margin-top: 2px; }
+.timeline-list { display: grid; gap: 0; }
+.timeline-item { padding: 10px 0 10px 18px; border-left: 2px solid #e1e6ee; position: relative; font-size: 11px; color: #42526a; }
+.timeline-item::before { content: ''; position: absolute; left: -6px; top: 14px; width: 10px; height: 10px; border-radius: 50%; background: #1d6fb8; }
+.timeline-item strong { color: #25364e; }
+.timeline-item time { color: #8490a2; font-size: 10px; margin-left: 6px; }
+.inline-form { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+.inline-form input, .inline-form select, .inline-form textarea { min-height: 34px; border: 1px solid #dfe5ee; border-radius: 7px; padding: 6px 8px; font-size: 11px; }
+.mini-form details summary { cursor: pointer; color: #315e8d; font-size: 10px; font-weight: 700; }
+.mini-form { display: grid; gap: 6px; justify-items: start; }
+.doc-link { color: #325f91; font-weight: 700; font-size: 11px; }
+@media print {
+	.sidebar, .topbar, .heading-actions, .filter-toolbar, .no-print { display: none !important; }
+	.main-shell { margin-left: 0; width: 100%; }
+	.page-content { max-width: none; padding: 10px; }
+}

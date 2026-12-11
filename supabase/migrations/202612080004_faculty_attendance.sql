@@ -1,4 +1,4 @@
-create table public.faculty_attendance (
+create table if not exists public.faculty_attendance (
   id uuid primary key default gen_random_uuid(),
   faculty_id uuid not null references public.profiles(id),
   attendance_date date not null,
@@ -9,10 +9,10 @@ create table public.faculty_attendance (
   unique (faculty_id, attendance_date)
 );
 
-create index faculty_attendance_date_idx
+create index if not exists faculty_attendance_date_idx
   on public.faculty_attendance(attendance_date desc);
 
-create function public.validate_faculty_attendance_date()
+create or replace function public.validate_faculty_attendance_date()
 returns trigger
 language plpgsql
 set search_path = public, pg_temp
@@ -26,12 +26,15 @@ begin
 end
 $$;
 
+drop trigger if exists faculty_attendance_date_guard on public.faculty_attendance;
 create trigger faculty_attendance_date_guard
   before insert on public.faculty_attendance
   for each row execute function public.validate_faculty_attendance_date();
 
+alter table public.faculty_attendance disable row level security;
 alter table public.faculty_attendance enable row level security;
 
+drop policy if exists faculty_attendance_read_scope on public.faculty_attendance;
 create policy faculty_attendance_read_scope on public.faculty_attendance
   for select to authenticated using (
     public.is_institution_manager()
@@ -47,6 +50,7 @@ create policy faculty_attendance_read_scope on public.faculty_attendance
     )
   );
 
+drop policy if exists faculty_attendance_insert_self on public.faculty_attendance;
 create policy faculty_attendance_insert_self on public.faculty_attendance
   for insert to authenticated with check (
     public.current_app_role() = 'faculty'

@@ -13,6 +13,11 @@ import Reports from './pages/Reports';
 import LessonPlans from './pages/LessonPlans';
 import Notifications from './pages/Notifications';
 import Assignments from './pages/Assignments';
+import AdminUsers from './pages/AdminUsers';
+import AdminRoles from './pages/AdminRoles';
+import AdminPermissions from './pages/AdminPermissions';
+import AdminRolePermissions from './pages/AdminRolePermissions';
+import AdminUserActivity from './pages/AdminUserActivity';
 import './dashboard.css';
 import './modules.css';
 
@@ -125,6 +130,11 @@ function AppRoutes() {
               )}
             />
           ))}
+          <Route path="admin/users" element={<RequireRole roles={['university_admin', 'principal', 'hod']}><AdminUsers /></RequireRole>} />
+          <Route path="admin/roles" element={<RequireRole roles={['university_admin', 'principal', 'hod']}><AdminRoles /></RequireRole>} />
+          <Route path="admin/permissions" element={<RequireRole roles={['university_admin', 'principal', 'hod']}><AdminPermissions /></RequireRole>} />
+          <Route path="admin/role-permissions" element={<RequireRole roles={['university_admin']}><AdminRolePermissions /></RequireRole>} />
+          <Route path="admin/user-activity" element={<RequireRole roles={['university_admin', 'principal', 'hod']}><AdminUserActivity /></RequireRole>} />
         </Route>
       </Route>
       <Route path="*" element={<Navigate to="/dashboard" replace />} />

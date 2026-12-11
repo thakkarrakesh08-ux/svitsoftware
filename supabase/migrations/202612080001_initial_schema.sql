@@ -1,17 +1,27 @@
 create extension if not exists pgcrypto;
 
-create type public.app_role as enum ('admin', 'principal', 'hod', 'faculty');
-create type public.attendance_status as enum ('present', 'absent', 'late', 'on_leave');
-create type public.correction_status as enum ('pending', 'approved', 'rejected');
+do $$
+begin
+  if not exists (select 1 from pg_type where typname = 'app_role') then
+    create type public.app_role as enum ('admin', 'principal', 'hod', 'faculty');
+  end if;
+  if not exists (select 1 from pg_type where typname = 'attendance_status') then
+    create type public.attendance_status as enum ('present', 'absent', 'late', 'on_leave');
+  end if;
+  if not exists (select 1 from pg_type where typname = 'correction_status') then
+    create type public.correction_status as enum ('pending', 'approved', 'rejected');
+  end if;
+end
+$$;
 
-create table public.departments (
+create table if not exists public.departments (
   id uuid primary key default gen_random_uuid(),
   name text not null unique,
   code text not null unique,
   created_at timestamptz not null default now()
 );
 
-create table public.profiles (
+create table if not exists public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
   full_name text not null,
   role public.app_role not null,
@@ -20,9 +30,33 @@ create table public.profiles (
   created_at timestamptz not null default now(),
   constraint profile_department_required check (role not in ('hod', 'faculty') or department_id is not null)
 );
-create index profiles_department_idx on public.profiles(department_id, role);
+create index if not exists profiles_department_idx on public.profiles(department_id, role);
 
-create table public.classes (
+create or replace function public.handle_new_user()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+begin
+  insert into public.profiles (id, full_name, role, is_active)
+  values (
+    new.id,
+    coalesce(new.raw_user_meta_data ->> 'full_name', new.email, 'User'),
+    'admin',
+    true
+  )
+  on conflict (id) do nothing;
+  return new;
+end
+$$;
+
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created
+  after insert on auth.users
+  for each row execute function public.handle_new_user();
+
+create table if not exists public.classes (
   id uuid primary key default gen_random_uuid(),
   department_id uuid not null references public.departments(id),
   name text not null,
@@ -32,7 +66,7 @@ create table public.classes (
   unique (department_id, name, semester, division)
 );
 
-create table public.subjects (
+create table if not exists public.subjects (
   id uuid primary key default gen_random_uuid(),
   department_id uuid not null references public.departments(id),
   code text not null,
@@ -41,7 +75,7 @@ create table public.subjects (
   unique (department_id, code)
 );
 
-create table public.students (
+create table if not exists public.students (
   id uuid primary key default gen_random_uuid(),
   class_id uuid not null references public.classes(id),
   roll_number text not null,
@@ -52,14 +86,14 @@ create table public.students (
   unique (class_id, roll_number),
   unique (enrollment_number)
 );
-create index students_class_active_idx on public.students(class_id, is_active, roll_number);
+create index if not exists students_class_active_idx on public.students(class_id, is_active, roll_number);
 
-create table public.faculty (
+create table if not exists public.faculty (
   profile_id uuid primary key references public.profiles(id) on delete cascade,
   employee_number text not null unique
 );
 
-create table public.timetables (
+create table if not exists public.timetables (
   id uuid primary key default gen_random_uuid(),
   class_id uuid not null references public.classes(id),
   subject_id uuid not null references public.subjects(id),
@@ -73,9 +107,9 @@ create table public.timetables (
   constraint timetable_time_order check (end_time > start_time),
   unique (class_id, weekday, lecture_number)
 );
-create index timetables_faculty_weekday_idx on public.timetables(faculty_id, weekday, start_time);
+create index if not exists timetables_faculty_weekday_idx on public.timetables(faculty_id, weekday, start_time);
 
-create table public.attendance_sessions (
+create table if not exists public.attendance_sessions (
   id uuid primary key default gen_random_uuid(),
   timetable_id uuid not null references public.timetables(id),
   attendance_date date not null,
@@ -84,7 +118,7 @@ create table public.attendance_sessions (
   unique (timetable_id, attendance_date)
 );
 
-create table public.student_attendance (
+create table if not exists public.student_attendance (
   id uuid primary key default gen_random_uuid(),
   attendance_session_id uuid not null references public.attendance_sessions(id),
   student_id uuid not null references public.students(id),
@@ -92,9 +126,9 @@ create table public.student_attendance (
   created_at timestamptz not null default now(),
   unique (attendance_session_id, student_id)
 );
-create index student_attendance_student_idx on public.student_attendance(student_id, attendance_session_id);
+create index if not exists student_attendance_student_idx on public.student_attendance(student_id, attendance_session_id);
 
-create table public.attendance_edit_requests (
+create table if not exists public.attendance_edit_requests (
   id uuid primary key default gen_random_uuid(),
   student_attendance_id uuid not null references public.student_attendance(id),
   requester_id uuid not null references public.profiles(id),
@@ -106,10 +140,10 @@ create table public.attendance_edit_requests (
   created_at timestamptz not null default now(),
   reviewed_at timestamptz
 );
-create unique index attendance_one_pending_correction_idx
+create unique index if not exists attendance_one_pending_correction_idx
   on public.attendance_edit_requests(student_attendance_id) where status = 'pending';
 
-create table public.attendance_audit_logs (
+create table if not exists public.attendance_audit_logs (
   id uuid primary key default gen_random_uuid(),
   student_attendance_id uuid not null references public.student_attendance(id),
   correction_request_id uuid not null unique references public.attendance_edit_requests(id),
@@ -118,9 +152,9 @@ create table public.attendance_audit_logs (
   modified_status public.attendance_status not null,
   created_at timestamptz not null default now()
 );
-create index attendance_audit_student_idx on public.attendance_audit_logs(student_attendance_id, created_at desc);
-create index attendance_sessions_date_idx on public.attendance_sessions(attendance_date desc);
-create index timetables_subject_idx on public.timetables(subject_id, faculty_id);
+create index if not exists attendance_audit_student_idx on public.attendance_audit_logs(student_attendance_id, created_at desc);
+create index if not exists attendance_sessions_date_idx on public.attendance_sessions(attendance_date desc);
+create index if not exists timetables_subject_idx on public.timetables(subject_id, faculty_id);
 
 create or replace function public.current_app_role()
 returns public.app_role
@@ -255,6 +289,7 @@ begin
   return new;
 end
 $$;
+drop trigger if exists timetable_department_guard on public.timetables;
 create trigger timetable_department_guard
   before insert or update on public.timetables
   for each row execute function public.validate_timetable_department();
@@ -286,6 +321,7 @@ begin
     using errcode = '42501';
 end
 $$;
+drop trigger if exists attendance_immutable on public.student_attendance;
 create trigger attendance_immutable
   before update or delete on public.student_attendance
   for each row execute function public.prevent_attendance_mutation();
@@ -299,6 +335,7 @@ begin
     using errcode = '42501';
 end
 $$;
+drop trigger if exists attendance_session_immutable on public.attendance_sessions;
 create trigger attendance_session_immutable
   before update or delete on public.attendance_sessions
   for each row execute function public.prevent_session_mutation();
@@ -558,21 +595,34 @@ as $$
   order by kind, label
 $$;
 
+alter table public.departments disable row level security;
 alter table public.departments enable row level security;
+alter table public.profiles disable row level security;
 alter table public.profiles enable row level security;
+alter table public.classes disable row level security;
 alter table public.classes enable row level security;
+alter table public.subjects disable row level security;
 alter table public.subjects enable row level security;
+alter table public.students disable row level security;
 alter table public.students enable row level security;
+alter table public.faculty disable row level security;
 alter table public.faculty enable row level security;
+alter table public.timetables disable row level security;
 alter table public.timetables enable row level security;
+alter table public.attendance_sessions disable row level security;
 alter table public.attendance_sessions enable row level security;
+alter table public.student_attendance disable row level security;
 alter table public.student_attendance enable row level security;
+alter table public.attendance_edit_requests disable row level security;
 alter table public.attendance_edit_requests enable row level security;
+alter table public.attendance_audit_logs disable row level security;
 alter table public.attendance_audit_logs enable row level security;
 
+drop policy if exists departments_read_authenticated on public.departments;
 create policy departments_read_authenticated on public.departments
   for select to authenticated using (true);
 
+drop policy if exists profiles_read_scope on public.profiles;
 create policy profiles_read_scope on public.profiles
   for select to authenticated using (
     id = (select auth.uid())
@@ -580,27 +630,34 @@ create policy profiles_read_scope on public.profiles
     or (department_id = public.current_department_id())
   );
 
+drop policy if exists classes_read_scope on public.classes;
 create policy classes_read_scope on public.classes
   for select to authenticated using (public.can_access_class(id));
+drop policy if exists classes_manage_scope on public.classes;
 create policy classes_manage_scope on public.classes
   for all to authenticated
   using (public.can_manage_department(department_id))
   with check (public.can_manage_department(department_id));
 
+drop policy if exists subjects_read_scope on public.subjects;
 create policy subjects_read_scope on public.subjects
   for select to authenticated using (public.can_access_subject(id));
+drop policy if exists subjects_manage_scope on public.subjects;
 create policy subjects_manage_scope on public.subjects
   for all to authenticated
   using (public.can_manage_department(department_id))
   with check (public.can_manage_department(department_id));
 
+drop policy if exists students_read_scope on public.students;
 create policy students_read_scope on public.students
   for select to authenticated using (public.can_access_class(class_id));
+drop policy if exists students_manage_scope on public.students;
 create policy students_manage_scope on public.students
   for insert to authenticated with check (
     exists (select 1 from public.classes c where c.id = students.class_id and public.can_manage_department(c.department_id))
   );
 
+drop policy if exists faculty_read_scope on public.faculty;
 create policy faculty_read_scope on public.faculty
   for select to authenticated using (
     public.is_institution_manager()
@@ -610,6 +667,7 @@ create policy faculty_read_scope on public.faculty
       where p.id = faculty.profile_id and p.department_id = public.current_department_id()
     )
   );
+drop policy if exists faculty_manage_scope on public.faculty;
 create policy faculty_manage_scope on public.faculty
   for all to authenticated
   using (
@@ -621,8 +679,10 @@ create policy faculty_manage_scope on public.faculty
     or exists (select 1 from public.profiles p where p.id = faculty.profile_id and public.can_manage_department(p.department_id))
   );
 
+drop policy if exists timetables_read_scope on public.timetables;
 create policy timetables_read_scope on public.timetables
   for select to authenticated using (public.can_access_timetable(id));
+drop policy if exists timetables_manage_scope on public.timetables;
 create policy timetables_manage_scope on public.timetables
   for all to authenticated
   using (
@@ -632,8 +692,10 @@ create policy timetables_manage_scope on public.timetables
     exists (select 1 from public.classes c where c.id = timetables.class_id and public.can_manage_department(c.department_id))
   );
 
+drop policy if exists sessions_read_scope on public.attendance_sessions;
 create policy sessions_read_scope on public.attendance_sessions
   for select to authenticated using (public.can_access_timetable(timetable_id));
+drop policy if exists attendance_read_scope on public.student_attendance;
 create policy attendance_read_scope on public.student_attendance
   for select to authenticated using (
     exists (
@@ -641,6 +703,7 @@ create policy attendance_read_scope on public.student_attendance
       where s.id = student_attendance.attendance_session_id and public.can_access_timetable(s.timetable_id)
     )
   );
+drop policy if exists correction_read_scope on public.attendance_edit_requests;
 create policy correction_read_scope on public.attendance_edit_requests
   for select to authenticated using (
     requester_id = (select auth.uid())
@@ -656,6 +719,7 @@ create policy correction_read_scope on public.attendance_edit_requests
         and public.current_app_role() = 'hod'
     )
   );
+drop policy if exists audit_read_scope on public.attendance_audit_logs;
 create policy audit_read_scope on public.attendance_audit_logs
   for select to authenticated using (
     public.is_institution_manager()

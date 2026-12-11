@@ -181,6 +181,114 @@ export const correctionListQuery = z.object({
   status: z.enum(['pending', 'approved', 'rejected']).optional(),
 });
 
+export const userQuery = z.object({
+  search: z.string().trim().optional(),
+  college_id: uuid.optional(),
+  department_id: uuid.optional(),
+  role_code: z.string().optional(),
+  account_status: z.enum(['invited', 'active', 'inactive', 'suspended', 'archived']).optional(),
+  page: z.string().regex(/^\d+$/).optional().transform((value) => value ? parseInt(value, 10) : 1).default(1),
+  limit: z.string().regex(/^\d+$/).optional().transform((value) => value ? parseInt(value, 10) : 20).default(20),
+});
+
+const userBaseFields = {
+  full_name: z.string().trim().min(1).max(150),
+  display_name: z.string().trim().max(150).optional().nullable(),
+  email: z.string().email().max(255),
+  mobile_number: z.string().trim().max(20).optional().nullable(),
+  profile_photo: z.string().url().optional().nullable(),
+  employee_code: z.string().trim().max(50).optional().nullable(),
+  student_code: z.string().trim().max(50).optional().nullable(),
+  designation: z.string().trim().max(100).optional().nullable(),
+  account_status: z.enum(['invited', 'active', 'inactive', 'suspended', 'archived']).optional(),
+  must_change_password: z.boolean().optional(),
+  college_id: uuid.optional().nullable(),
+  department_id: uuid.optional().nullable(),
+  role_code: z.string().trim().min(1).max(32),
+};
+
+export const createUser = z.object(userBaseFields);
+export const updateUser = z.object({
+  ...Object.fromEntries(
+    Object.entries(userBaseFields).map(([key, schema]) => [key, schema.optional()])
+  ),
+}).refine((value) => Object.keys(value).length > 0, {
+  message: 'At least one user field must be provided',
+});
+
+export const roleQuery = z.object({
+  search: z.string().trim().optional(),
+  is_system_role: z.enum(['true', 'false']).optional(),
+  is_active: z.enum(['true', 'false']).optional(),
+});
+
+export const createRole = z.object({
+  role_code: z.string().trim().min(1).max(32).regex(/^[a-z][a-z0-9_]{1,31}$/),
+  role_name: z.string().trim().min(1).max(100),
+  description: z.string().trim().max(500).optional().nullable(),
+  is_system_role: z.boolean().default(false),
+  college_id: uuid.optional().nullable(),
+});
+
+export const updateRole = z.object({
+  role_name: z.string().trim().min(1).max(100).optional(),
+  description: z.string().trim().max(500).optional().nullable(),
+  is_system_role: z.boolean().optional(),
+  is_active: z.boolean().optional(),
+  college_id: uuid.optional().nullable(),
+}).refine((value) => Object.keys(value).length > 0, {
+  message: 'At least one role field must be provided',
+});
+
+export const roleId = uuid;
+
+export const permissionQuery = z.object({
+  search: z.string().trim().optional(),
+  module_name: z.string().optional(),
+  is_active: z.enum(['true', 'false']).optional(),
+});
+
+export const permissionId = uuid;
+
+export const rolePermissionUpdate = z.object({
+  role_id: uuid,
+  permissions: z.array(z.object({
+    permission_id: uuid,
+    is_allowed: z.boolean(),
+  })).min(1),
+});
+
+export const userPermissionOverride = z.object({
+  user_id: uuid,
+  college_id: uuid.optional().nullable(),
+  permission_id: uuid,
+  is_allowed: z.boolean(),
+  reason: z.string().trim().max(500).optional().nullable(),
+  valid_from: z.iso.datetime().optional().nullable(),
+  valid_until: z.iso.datetime().optional().nullable(),
+});
+
+export const userInvitationCreate = z.object({
+  email: z.string().email().max(255),
+  full_name: z.string().trim().min(1).max(150),
+  role_id: uuid,
+  college_id: uuid.optional().nullable(),
+  department_id: uuid.optional().nullable(),
+});
+
+export const userInvitationId = uuid;
+
+export const userActivityQuery = z.object({
+  actor_id: uuid.optional(),
+  entity_type: z.string().optional(),
+  action: z.string().optional(),
+  college_id: uuid.optional(),
+  from: z.iso.date().optional(),
+  to: z.iso.date().optional(),
+  page: z.string().regex(/^\d+$/).optional().transform((value) => value ? parseInt(value, 10) : 1).default(1),
+  limit: z.string().regex(/^\d+$/).optional().transform((value) => value ? parseInt(value, 10) : 50).default(50),
+});
+
 export function parse(schema, value) {
   const result = schema.safeParse(value);
   if (!result.success) {

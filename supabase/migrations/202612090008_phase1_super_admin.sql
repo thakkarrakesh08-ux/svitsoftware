@@ -226,7 +226,9 @@ revoke all on function public.current_user_role() from public;
 grant execute on function public.current_user_role() to authenticated;
 revoke insert, update, delete on public.user_roles from public, anon, authenticated;
 
+alter table public.audit_logs disable row level security;
 alter table public.audit_logs enable row level security;
+drop policy if exists audit_logs_read_university_admin on public.audit_logs;
 drop policy if exists audit_logs_read_university_admin on public.audit_logs;
 create policy audit_logs_read_university_admin on public.audit_logs
   for select to authenticated

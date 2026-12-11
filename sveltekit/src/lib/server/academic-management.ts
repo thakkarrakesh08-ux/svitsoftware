@@ -436,9 +436,11 @@ export async function listAcademicRecords(
 		query = query.or(`${meta.codeField}.ilike.%${filters.q}%,${meta.nameField}.ilike.%${filters.q}%`);
 	}
 	const requestedPage = filters.page;
-	const orderColumn = entity === 'semesters' ? 'semester_number' : 'created_at';
+	const orderColumn =
+		entity === 'semesters' ? 'semester_number' : entity === 'subjects' ? 'subject_name' : 'created_at';
+	const orderAscending = entity === 'semesters' || entity === 'subjects';
 	const rowsResult = await query
-		.order(orderColumn, { ascending: entity === 'semesters' })
+		.order(orderColumn, { ascending: orderAscending })
 		.order('id', { ascending: true })
 		.range((requestedPage - 1) * pageSize, requestedPage * pageSize - 1);
 	if (rowsResult.error) error(503, `Unable to load ${meta.title.toLowerCase()}: ${rowsResult.error.message}`);
@@ -459,7 +461,7 @@ export async function listAcademicRecords(
 				retry = retry.or(`${meta.codeField}.ilike.%${filters.q}%,${meta.nameField}.ilike.%${filters.q}%`);
 			}
 			const result = await retry
-				.order(orderColumn, { ascending: entity === 'semesters' })
+				.order(orderColumn, { ascending: orderAscending })
 				.order('id', { ascending: true })
 				.range((currentPage - 1) * pageSize, currentPage * pageSize - 1);
 			if (result.error) error(503, `Unable to load ${meta.title.toLowerCase()}: ${result.error.message}`);

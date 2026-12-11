@@ -10,8 +10,14 @@ import {
   assignmentQuery, createAssignment, updateAssignment, assignmentId,
   correctionListQuery, departmentQuery, timetableQuery, attendanceSessionId,
   parse, studentQuery,
+  userQuery, createUser, updateUser,
+  roleQuery, createRole, updateRole, roleId,
+  permissionQuery, permissionId,
+  rolePermissionUpdate,
+  userPermissionOverride,
+  userInvitationCreate, userInvitationId,
+  userActivityQuery,
 } from '../validators/schemas.js';
-
 export const api = Router();
 
 api.get('/me', (req, res) => res.json({ user: req.user, memberships: req.memberships }));
@@ -630,4 +636,555 @@ api.delete('/timetable/:id', allowRoles('university_admin', 'principal', 'hod'),
       } catch (error) {
         next(error);
       }
+  });
+
+// ---------------------------------------------------------------------------
+// Phase 4: User Management
+// ---------------------------------------------------------------------------
+
+api.get('/users', allowRoles('university_admin', 'principal', 'hod'), async (req, res, next) => {
+  try {
+    const input = parse(userQuery, req.query);
+    let query = req.supabase
+      .from('profiles')
+      .select('id, full_name, display_name, email, mobile_number, profile_photo, employee_code, student_code, designation, account_status, must_change_password, last_login_at, created_at, updated_at, college_id, department_id, university_id')
+      .order('created_at', { ascending: false });
+
+    if (input.search) {
+      query = query.or(`full_name.ilike.%${input.search}%,email.ilike.%${input.search}%,employee_code.ilike.%${input.search}%,student_code.ilike.%${input.search}%`);
+    }
+    if (input.college_id) query = query.eq('college_id', input.college_id);
+    if (input.department_id) query = query.eq('department_id', input.department_id);
+    if (input.account_status) query = query.eq('account_status', input.account_status);
+
+    const from = (input.page - 1) * input.limit;
+    const to = from + input.limit - 1;
+    query = query.range(from, to);
+
+    const { data, error, count } = await query;
+    if (error) throw error;
+
+    res.json({
+      users: data ?? [],
+      pagination: {
+        page: input.page,
+        limit: input.limit,
+        total: count ?? 0,
+        total_pages: Math.ceil((count ?? 0) / input.limit),
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
 });
+
+api.post('/users', allowRoles('university_admin', 'principal'), async (req, res, next) => {
+  try {
+    const input = parse(createUser, req.body);
+    const actorId = req.user.id;
+
+    // Resolve role_id from role_code
+    const { data: roleRow, error: roleError } = await req.supabase
+      .from('roles')
+      .select('id, role_code, university_id, college_id')
+      .eq('role_code', input.role_code)
+      .eq('is_active', true)
+      .maybeSingle();
+    if (roleError) throw roleError;
+    if (!roleRow) return res.status(404).json({ error: 'Role not found or inactive.' });
+
+    // Authorization: actor can only create roles within their scope
+    const canManage = await req.supabase.rpc('can_manage_user_role', {
+      p_actor_user_id: actorId,
+      p_target_university_id: roleRow.university_id,
+      p_target_college_id: input.college_id ?? null,
+      p_target_role_code: input.role_code,
+    });
+    if (canManage.error) throw canManage.error;
+    if (!canManage.data) return res.status(403).json({ error: 'You cannot assign this role.' });
+
+    // Create Supabase Auth user via service_role is not available in this client;
+    // Instead, create profile and user_roles. Auth account must be created via invitation flow.
+    const profileData = {
+      full_name: input.full_name,
+      display_name: input.display_name ?? null,
+      email: input.email,
+      mobile: input.mobile_number ?? null,
+      mobile_number: input.mobile_number ?? null,
+      profile_photo: input.profile_photo ?? null,
+      employee_code: input.employee_code ?? null,
+      student_code: input.student_code ?? null,
+      designation: input.designation ?? null,
+      account_status: input.account_status ?? 'invited',
+      must_change_password: input.must_change_password ?? true,
+      college_id: input.college_id ?? null,
+      department_id: input.department_id ?? null,
+      university_id: roleRow.university_id,
+      updated_by: actorId,
+    };
+
+    const { data: profile, error: profileError } = await req.supabase
+      .from('profiles')
+      .insert(profileData)
+      .select()
+      .single();
+    if (profileError) throw profileError;
+
+    // Create user_roles assignment
+    const { error: urError } = await req.supabase
+      .from('user_roles')
+      .insert({
+        user_id: profile.id,
+        university_id: roleRow.university_id,
+        college_id: input.college_id ?? null,
+        department_id: input.department_id ?? null,
+        role: roleRow.role_code,
+        role_id: roleRow.id,
+        is_primary: true,
+        is_active: true,
+        assigned_by: actorId,
+        assigned_at: new Date().toISOString(),
+      });
+    if (urError) throw urError;
+
+    res.status(201).json({ user: profile, role: roleRow });
+  } catch (error) {
+    next(error);
+  }
+});
+
+api.get('/users/:id', allowRoles('university_admin', 'principal', 'hod'), async (req, res, next) => {
+  try {
+    const id = parse(roleId, req.params.id);
+    const { data, error } = await req.supabase
+      .from('profiles')
+      .select('*, user_roles(*, roles(role_code, role_name, is_system_role))')
+      .eq('id', id)
+      .maybeSingle();
+    if (error) throw error;
+    if (!data) return res.status(404).json({ error: 'User not found.' });
+    res.json({ user: data });
+  } catch (error) {
+    next(error);
+  }
+});
+
+api.patch('/users/:id', allowRoles('university_admin', 'principal', 'hod'), async (req, res, next) => {
+  try {
+    const id = parse(roleId, req.params.id);
+    const input = parse(updateUser, req.body);
+    const actorId = req.user.id;
+
+    // Check authorization via profile scope
+    const { data: existingProfile, error: profileError } = await req.supabase
+      .from('profiles')
+      .select('id, college_id, department_id, university_id')
+      .eq('id', id)
+      .maybeSingle();
+    if (profileError) throw profileError;
+    if (!existingProfile) return res.status(404).json({ error: 'User not found.' });
+
+    const canManage = await req.supabase.rpc('can_manage_user_role', {
+      p_actor_user_id: actorId,
+      p_target_university_id: existingProfile.university_id,
+      p_target_college_id: existingProfile.college_id ?? null,
+      p_target_role_code: null,
+    });
+    if (canManage.error) throw canManage.error;
+    if (!canManage.data) return res.status(403).json({ error: 'You cannot manage this user.' });
+
+    const updateData = { ...input, updated_by: actorId, updated_at: new Date().toISOString() };
+    if (updateData.role_code) {
+      const { data: roleRow, error: roleError } = await req.supabase
+        .from('roles')
+        .select('id, university_id, college_id')
+        .eq('role_code', updateData.role_code)
+        .eq('is_active', true)
+        .maybeSingle();
+      if (roleError) throw roleError;
+      if (!roleRow) return res.status(404).json({ error: 'Role not found or inactive.' });
+      updateData.university_id = roleRow.university_id;
+      if (!updateData.college_id) updateData.college_id = roleRow.college_id ?? null;
+      delete updateData.role_code;
+
+      // Update user_roles assignment
+      const { error: urError } = await req.supabase
+        .from('user_roles')
+        .update({ role: roleRow.role_code, role_id: roleRow.id, updated_at: new Date().toISOString() })
+        .eq('user_id', id)
+        .eq('is_active', true);
+      if (urError) throw urError;
+    }
+
+    const { data, error } = await req.supabase
+      .from('profiles')
+      .update(updateData)
+      .eq('id', id)
+      .select()
+      .single();
+    if (error) throw error;
+    res.json({ user: data });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// ---------------------------------------------------------------------------
+// Phase 4: Role Management
+// ---------------------------------------------------------------------------
+
+api.get('/roles', allowRoles('university_admin', 'principal', 'hod'), async (req, res, next) => {
+  try {
+    const input = parse(roleQuery, req.query);
+    let query = req.supabase
+      .from('roles')
+      .select('*')
+      .order('role_code', { ascending: true });
+
+    if (input.search) {
+      query = query.or(`role_code.ilike.%${input.search}%,role_name.ilike.%${input.search}%`);
+    }
+    if (input.is_system_role !== undefined) query = query.eq('is_system_role', input.is_system_role === 'true');
+    if (input.is_active !== undefined) query = query.eq('is_active', input.is_active === 'true');
+
+    // Scope by university
+    const actorUniversityId = req.user.university_id;
+    if (actorUniversityId) query = query.eq('university_id', actorUniversityId);
+
+    const { data, error } = await query;
+    if (error) throw error;
+    res.json({ roles: data ?? [] });
+  } catch (error) {
+    next(error);
+  }
+});
+
+api.post('/roles', allowRoles('university_admin'), async (req, res, next) => {
+  try {
+    const input = parse(createRole, req.body);
+    const actorId = req.user.id;
+
+    const { data, error } = await req.supabase
+      .from('roles')
+      .insert({
+        role_code: input.role_code,
+        role_name: input.role_name,
+        description: input.description ?? null,
+        is_system_role: input.is_system_role ?? false,
+        university_id: req.user.university_id,
+        college_id: input.college_id ?? null,
+        created_by: actorId,
+        updated_by: actorId,
+      })
+      .select()
+      .single();
+    if (error) throw error;
+    res.status(201).json({ role: data });
+  } catch (error) {
+    next(error);
+  }
+});
+
+api.get('/roles/:id', allowRoles('university_admin', 'principal', 'hod'), async (req, res, next) => {
+  try {
+    const id = parse(roleId, req.params.id);
+    const { data, error } = await req.supabase
+      .from('roles')
+      .select('*')
+      .eq('id', id)
+      .maybeSingle();
+    if (error) throw error;
+    if (!data) return res.status(404).json({ error: 'Role not found.' });
+    res.json({ role: data });
+  } catch (error) {
+    next(error);
+  }
+});
+
+api.patch('/roles/:id', allowRoles('university_admin'), async (req, res, next) => {
+  try {
+    const id = parse(roleId, req.params.id);
+    const input = parse(updateRole, req.body);
+    const actorId = req.user.id;
+
+    const { data, error } = await req.supabase
+      .from('roles')
+      .update({ ...input, updated_by: actorId, updated_at: new Date().toISOString() })
+      .eq('id', id)
+      .select()
+      .single();
+    if (error) throw error;
+    if (!data) return res.status(404).json({ error: 'Role not found.' });
+    res.json({ role: data });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// ---------------------------------------------------------------------------
+// Phase 4: Permission Management
+// ---------------------------------------------------------------------------
+
+api.get('/permissions', allowRoles('university_admin', 'principal', 'hod'), async (req, res, next) => {
+  try {
+    const input = parse(permissionQuery, req.query);
+    let query = req.supabase
+      .from('permissions')
+      .select('*')
+      .order('module_name', { ascending: true })
+      .order('permission_code', { ascending: true });
+
+    if (input.search) {
+      query = query.or(`permission_code.ilike.%${input.search}%,permission_name.ilike.%${input.search}%,module_name.ilike.%${input.search}%`);
+    }
+    if (input.module_name) query = query.eq('module_name', input.module_name);
+    if (input.is_active !== undefined) query = query.eq('is_active', input.is_active === 'true');
+
+    const { data, error } = await query;
+    if (error) throw error;
+    res.json({ permissions: data ?? [] });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// ---------------------------------------------------------------------------
+// Phase 4: Role Permissions
+// ---------------------------------------------------------------------------
+
+api.get('/role-permissions', allowRoles('university_admin'), async (req, res, next) => {
+  try {
+    const { data, error } = await req.supabase
+      .from('role_permissions')
+      .select('*, roles(role_code, role_name), permissions(permission_code, permission_name, module_name)')
+      .order('roles(role_code)', { ascending: true })
+      .order('permissions(permission_code)', { ascending: true });
+    if (error) throw error;
+    res.json({ role_permissions: data ?? [] });
+  } catch (error) {
+    next(error);
+  }
+});
+
+api.patch('/role-permissions', allowRoles('university_admin'), async (req, res, next) => {
+  try {
+    const input = parse(rolePermissionUpdate, req.body);
+    const actorId = req.user.id;
+
+    // Verify role exists and is in actor's university
+    const { data: roleRow, error: roleError } = await req.supabase
+      .from('roles')
+      .select('id, university_id')
+      .eq('id', input.role_id)
+      .maybeSingle();
+    if (roleError) throw roleError;
+    if (!roleRow) return res.status(404).json({ error: 'Role not found.' });
+    if (roleRow.university_id !== req.user.university_id) {
+      return res.status(403).json({ error: 'Cannot modify role from another university.' });
+    }
+
+    for (const assignment of input.permissions) {
+      const { error } = await req.supabase
+        .from('role_permissions')
+        .upsert({
+          role_id: input.role_id,
+          permission_id: assignment.permission_id,
+          is_allowed: assignment.is_allowed,
+          updated_by: actorId,
+          updated_at: new Date().toISOString(),
+        }, { onConflict: 'role_id, permission_id' });
+      if (error) throw error;
+    }
+
+    res.json({ success: true });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// ---------------------------------------------------------------------------
+// Phase 4: User Permission Overrides
+// ---------------------------------------------------------------------------
+
+api.get('/user-permission-overrides', allowRoles('university_admin'), async (req, res, next) => {
+  try {
+    const { data, error } = await req.supabase
+      .from('user_permission_overrides')
+      .select('*, permissions(permission_code, permission_name, module_name)')
+      .order('created_at', { ascending: false });
+    if (error) throw error;
+    res.json({ overrides: data ?? [] });
+  } catch (error) {
+    next(error);
+  }
+});
+
+api.post('/user-permission-overrides', allowRoles('university_admin'), async (req, res, next) => {
+  try {
+    const input = parse(userPermissionOverride, req.body);
+    const actorId = req.user.id;
+
+    const { data, error } = await req.supabase
+      .from('user_permission_overrides')
+      .upsert({
+        user_id: input.user_id,
+        college_id: input.college_id ?? null,
+        permission_id: input.permission_id,
+        is_allowed: input.is_allowed,
+        reason: input.reason ?? null,
+        valid_from: input.valid_from ?? null,
+        valid_until: input.valid_until ?? null,
+        created_by: actorId,
+      }, { onConflict: 'user_id, permission_id, college_id' })
+      .select()
+      .single();
+    if (error) throw error;
+    res.status(201).json({ override: data });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// ---------------------------------------------------------------------------
+// Phase 4: User Invitations
+// ---------------------------------------------------------------------------
+
+api.get('/invitations', allowRoles('university_admin', 'principal'), async (req, res, next) => {
+  try {
+    const { data, error } = await req.supabase
+      .from('user_invitations')
+      .select('*, roles(role_code, role_name)')
+      .order('created_at', { ascending: false });
+    if (error) throw error;
+    res.json({ invitations: data ?? [] });
+  } catch (error) {
+    next(error);
+  }
+});
+
+api.post('/invitations', allowRoles('university_admin', 'principal'), async (req, res, next) => {
+  try {
+    const input = parse(userInvitationCreate, req.body);
+    const actorId = req.user.id;
+
+    const { data: roleRow, error: roleError } = await req.supabase
+      .from('roles')
+      .select('id, university_id')
+      .eq('id', input.role_id)
+      .eq('is_active', true)
+      .maybeSingle();
+    if (roleError) throw roleError;
+    if (!roleRow) return res.status(404).json({ error: 'Role not found or inactive.' });
+
+    const token = crypto.randomUUID();
+
+    const { data, error } = await req.supabase
+      .from('user_invitations')
+      .insert({
+        email: input.email,
+        full_name: input.full_name,
+        role_id: input.role_id,
+        university_id: roleRow.university_id,
+        college_id: input.college_id ?? null,
+        department_id: input.department_id ?? null,
+        invited_by: actorId,
+        invitation_token: token,
+      })
+      .select()
+      .single();
+    if (error) throw error;
+    res.status(201).json({ invitation: data });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// ---------------------------------------------------------------------------
+// Phase 4: User Activity (Audit Logs)
+// ---------------------------------------------------------------------------
+
+api.get('/user-activity', allowRoles('university_admin', 'principal', 'hod'), async (req, res, next) => {
+  try {
+    const input = parse(userActivityQuery, req.query);
+    let query = req.supabase
+      .from('audit_logs')
+      .select('*')
+      .order('created_at', { ascending: false });
+
+    if (input.actor_id) query = query.eq('actor_id', input.actor_id);
+    if (input.entity_type) query = query.eq('entity_type', input.entity_type);
+    if (input.action) query = query.eq('action', input.action);
+    if (input.college_id) query = query.eq('college_id', input.college_id);
+    if (input.from) query = query.gte('created_at', input.from);
+    if (input.to) query = query.lte('created_at', input.to);
+
+    const from = (input.page - 1) * input.limit;
+    const to = from + input.limit - 1;
+    query = query.range(from, to);
+
+    const { data, error, count } = await query;
+    if (error) throw error;
+
+    res.json({
+      activities: data ?? [],
+      pagination: {
+        page: input.page,
+        limit: input.limit,
+        total: count ?? 0,
+        total_pages: Math.ceil((count ?? 0) / input.limit),
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// ---------------------------------------------------------------------------
+// Phase 4: Dashboard Stats (Super Admin)
+// ---------------------------------------------------------------------------
+
+api.get('/dashboard/stats', allowRoles('university_admin'), async (req, res, next) => {
+  try {
+    const universityId = req.user.university_id;
+
+    const { count: totalUsers } = await req.supabase
+      .from('profiles')
+      .select('id', { count: 'exact', head: true })
+      .eq('university_id', universityId);
+
+    const { count: activeUsers } = await req.supabase
+      .from('profiles')
+      .select('id', { count: 'exact', head: true })
+      .eq('university_id', universityId)
+      .eq('account_status', 'active');
+
+    const { count: inactiveUsers } = await req.supabase
+      .from('profiles')
+      .select('id', { count: 'exact', head: true })
+      .eq('university_id', universityId)
+      .eq('account_status', 'inactive');
+
+    const { count: suspendedUsers } = await req.supabase
+      .from('profiles')
+      .select('id', { count: 'exact', head: true })
+      .eq('university_id', universityId)
+      .eq('account_status', 'suspended');
+
+    const { count: pendingInvitations } = await req.supabase
+      .from('user_invitations')
+      .select('id', { count: 'exact', head: true })
+      .eq('university_id', universityId)
+      .eq('status', 'pending');
+
+    res.json({
+      total_users: totalUsers ?? 0,
+      active_users: activeUsers ?? 0,
+      inactive_users: inactiveUsers ?? 0,
+      suspended_users: suspendedUsers ?? 0,
+      pending_invitations: pendingInvitations ?? 0,
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+

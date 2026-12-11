@@ -1,8 +1,14 @@
-create type public.lesson_plan_status as enum (
-  'draft', 'submitted', 'approved', 'rejected', 'completed'
-);
+do $$
+begin
+  if not exists (select 1 from pg_type where typname = 'lesson_plan_status') then
+    create type public.lesson_plan_status as enum (
+      'draft', 'submitted', 'approved', 'rejected', 'completed'
+    );
+  end if;
+end
+$$;
 
-create table public.lesson_plans (
+create table if not exists public.lesson_plans (
   id uuid primary key default gen_random_uuid(),
   faculty_id uuid not null references public.faculty(profile_id),
   timetable_id uuid not null references public.timetables(id),
@@ -22,10 +28,10 @@ create table public.lesson_plans (
   unique (timetable_id, lesson_date)
 );
 
-create index lesson_plans_faculty_status_idx
+create index if not exists lesson_plans_faculty_status_idx
   on public.lesson_plans(faculty_id, status, lesson_date desc);
 
-create table public.lesson_plan_audit_logs (
+create table if not exists public.lesson_plan_audit_logs (
   id uuid primary key default gen_random_uuid(),
   lesson_plan_id uuid not null references public.lesson_plans(id),
   actor_id uuid not null references public.profiles(id),
@@ -35,10 +41,10 @@ create table public.lesson_plan_audit_logs (
   created_at timestamptz not null default now()
 );
 
-create index lesson_plan_audit_plan_created_idx
+create index if not exists lesson_plan_audit_plan_created_idx
   on public.lesson_plan_audit_logs(lesson_plan_id, created_at desc);
 
-create function public.touch_lesson_plan_updated_at()
+create or replace function public.touch_lesson_plan_updated_at()
 returns trigger
 language plpgsql
 set search_path = public, pg_temp
@@ -49,11 +55,12 @@ begin
 end
 $$;
 
+drop trigger if exists lesson_plans_updated_at on public.lesson_plans;
 create trigger lesson_plans_updated_at
   before update on public.lesson_plans
   for each row execute function public.touch_lesson_plan_updated_at();
 
-create function public.submit_lesson_plan(p_lesson_plan_id uuid)
+create or replace function public.submit_lesson_plan(p_lesson_plan_id uuid)
 returns uuid
 language plpgsql
 security definer
@@ -87,7 +94,7 @@ begin
 end
 $$;
 
-create function public.review_lesson_plan(
+create or replace function public.review_lesson_plan(
   p_lesson_plan_id uuid,
   p_decision text,
   p_rejection_reason text default null
@@ -144,7 +151,7 @@ begin
 end
 $$;
 
-create function public.complete_lesson_plan(p_lesson_plan_id uuid)
+create or replace function public.complete_lesson_plan(p_lesson_plan_id uuid)
 returns uuid
 language plpgsql
 security definer
@@ -170,9 +177,12 @@ begin
 end
 $$;
 
+alter table public.lesson_plans disable row level security;
 alter table public.lesson_plans enable row level security;
+alter table public.lesson_plan_audit_logs disable row level security;
 alter table public.lesson_plan_audit_logs enable row level security;
 
+drop policy if exists lesson_plans_read_scope on public.lesson_plans;
 create policy lesson_plans_read_scope on public.lesson_plans
   for select to authenticated using (
     faculty_id = (select auth.uid())
@@ -189,6 +199,7 @@ create policy lesson_plans_read_scope on public.lesson_plans
     )
   );
 
+drop policy if exists lesson_plans_insert_assigned on public.lesson_plans;
 create policy lesson_plans_insert_assigned on public.lesson_plans
   for insert to authenticated with check (
     public.current_app_role() = 'faculty'
@@ -200,6 +211,7 @@ create policy lesson_plans_insert_assigned on public.lesson_plans
     )
   );
 
+drop policy if exists lesson_plans_update_draft on public.lesson_plans;
 create policy lesson_plans_update_draft on public.lesson_plans
   for update to authenticated
   using (
@@ -217,6 +229,7 @@ create policy lesson_plans_update_draft on public.lesson_plans
     )
   );
 
+drop policy if exists lesson_plan_audit_read_scope on public.lesson_plan_audit_logs;
 create policy lesson_plan_audit_read_scope on public.lesson_plan_audit_logs
   for select to authenticated using (
     exists (
@@ -247,7 +260,7 @@ grant execute on function public.submit_lesson_plan(uuid) to authenticated;
 grant execute on function public.review_lesson_plan(uuid, text, text) to authenticated;
 grant execute on function public.complete_lesson_plan(uuid) to authenticated;
 
-create table public.notifications (
+create table if not exists public.notifications (
   id uuid primary key default gen_random_uuid(),
   sender_id uuid not null references public.profiles(id),
   department_id uuid not null references public.departments(id),
@@ -257,22 +270,22 @@ create table public.notifications (
   created_at timestamptz not null default now()
 );
 
-create index notifications_department_created_idx
+create index if not exists notifications_department_created_idx
   on public.notifications(department_id, created_at desc);
-create index notifications_recipient_created_idx
+create index if not exists notifications_recipient_created_idx
   on public.notifications(recipient_id, created_at desc);
 
-create table public.notification_receipts (
+create table if not exists public.notification_receipts (
   notification_id uuid not null references public.notifications(id) on delete cascade,
   user_id uuid not null references public.profiles(id) on delete cascade,
   read_at timestamptz,
   acknowledged_at timestamptz,
   primary key (notification_id, user_id)
 );
-create index notification_receipts_user_unread_idx
+create index if not exists notification_receipts_user_unread_idx
   on public.notification_receipts(user_id, read_at, acknowledged_at);
 
-create function public.create_notification_receipts()
+create or replace function public.create_notification_receipts()
 returns trigger
 language plpgsql
 security definer
@@ -296,13 +309,17 @@ begin
 end
 $$;
 
+drop trigger if exists notifications_create_receipts on public.notifications;
 create trigger notifications_create_receipts
   after insert on public.notifications
   for each row execute function public.create_notification_receipts();
 
+alter table public.notifications disable row level security;
 alter table public.notifications enable row level security;
+alter table public.notification_receipts disable row level security;
 alter table public.notification_receipts enable row level security;
 
+drop policy if exists notifications_read_scope on public.notifications;
 create policy notifications_read_scope on public.notifications
   for select to authenticated using (
     public.is_institution_manager()
@@ -313,6 +330,7 @@ create policy notifications_read_scope on public.notifications
     )
   );
 
+drop policy if exists notifications_send_scope on public.notifications;
 create policy notifications_send_scope on public.notifications
   for insert to authenticated with check (
     sender_id = (select auth.uid())
@@ -334,8 +352,10 @@ create policy notifications_send_scope on public.notifications
     )
   );
 
+drop policy if exists notification_receipts_read_own on public.notification_receipts;
 create policy notification_receipts_read_own on public.notification_receipts
   for select to authenticated using (user_id = (select auth.uid()));
+drop policy if exists notification_receipts_update_own on public.notification_receipts;
 create policy notification_receipts_update_own on public.notification_receipts
   for update to authenticated
   using (

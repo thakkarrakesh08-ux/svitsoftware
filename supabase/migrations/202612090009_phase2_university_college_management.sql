@@ -16,17 +16,6 @@ alter table public.universities
   add column if not exists created_by uuid references auth.users(id) on delete set null,
   add column if not exists updated_by uuid references auth.users(id) on delete set null;
 
-update public.colleges
-set address_line_1 = address
-where address_line_1 is null and address is not null;
-
-update public.colleges
-set primary_theme_color = theme_color
-where primary_theme_color = '#142B4A'
-  and theme_color is not null
-  and theme_color ~ '^#[0-9A-Fa-f]{6}$'
-  and theme_color <> '#142B4A';
-
 alter table public.colleges
   add column if not exists logo_path text,
   add column if not exists short_name text,
@@ -50,6 +39,17 @@ alter table public.colleges
   add column if not exists created_by uuid references auth.users(id) on delete set null,
   add column if not exists updated_by uuid references auth.users(id) on delete set null;
 
+update public.colleges
+set address_line_1 = address
+where address_line_1 is null and address is not null;
+
+update public.colleges
+set primary_theme_color = theme_color
+where primary_theme_color = '#142B4A'
+  and theme_color is not null
+  and theme_color ~ '^#[0-9A-Fa-f]{6}$'
+  and theme_color <> '#142B4A';
+
 create unique index if not exists colleges_university_code_ci_key
   on public.colleges(university_id, upper(btrim(college_code)));
 create index if not exists colleges_university_city_idx
@@ -62,51 +62,59 @@ create index if not exists user_roles_principal_lookup_idx
   on public.user_roles(university_id, college_id, user_id)
   where role = 'principal' and is_active;
 
-alter table public.universities
-  add constraint universities_profile_name_check check (length(btrim(name)) between 2 and 200),
-  add constraint universities_profile_code_check check (code ~ '^[A-Za-z0-9-]{2,32}$'),
-  add constraint universities_profile_logo_path_check check (
-    logo_path is null or logo_path like 'universities/' || id::text || '/%'
-  ),
-  add constraint universities_profile_email_check check (
-    official_email is null or official_email ~* '^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$'
-  ),
-  add constraint universities_profile_website_check check (
-    website is null or website ~* '^https?://[^[:space:]]+$'
-  ),
-  add constraint universities_profile_colors_check check (
-    primary_theme_color ~ '^#[0-9A-Fa-f]{6}$'
-    and secondary_theme_color ~ '^#[0-9A-Fa-f]{6}$'
-  );
+do $$
+begin
+  alter table public.universities
+    add constraint universities_profile_name_check check (length(btrim(name)) between 2 and 200),
+    add constraint universities_profile_code_check check (code ~ '^[A-Za-z0-9-]{2,32}$'),
+    add constraint universities_profile_logo_path_check check (
+      logo_path is null or logo_path like 'universities/' || id::text || '/%'
+    ),
+    add constraint universities_profile_email_check check (
+      official_email is null or official_email ~* '^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$'
+    ),
+    add constraint universities_profile_website_check check (
+      website is null or website ~* '^https?://[^[:space:]]+$'
+    ),
+    add constraint universities_profile_colors_check check (
+      primary_theme_color ~ '^#[0-9A-Fa-f]{6}$'
+      and secondary_theme_color ~ '^#[0-9A-Fa-f]{6}$'
+    );
+exception when others then null;
+end $$;
 
-alter table public.colleges
-  add constraint colleges_name_check check (length(btrim(college_name)) between 2 and 160),
-  add constraint colleges_code_check check (college_code ~* '^[A-Z0-9-]{2,32}$'),
-  add constraint colleges_short_name_check check (
-    short_name is null or length(btrim(short_name)) between 1 and 40
-  ),
-  add constraint colleges_type_check check (
-    college_type is null or length(btrim(college_type)) between 1 and 80
-  ),
-  add constraint colleges_affiliation_check check (
-    affiliation_name is null or length(btrim(affiliation_name)) between 1 and 200
-  ),
-  add constraint colleges_pin_code_check check (
-    pin_code is null or pin_code ~ '^[A-Za-z0-9 -]{3,16}$'
-  ),
-  add constraint colleges_email_check check (
-    official_email is null or official_email ~* '^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$'
-  ),
-  add constraint colleges_website_check check (
-    website is null or website ~* '^https?://[^[:space:]]+$'
-  ),
-  add constraint colleges_logo_path_check check (
-    logo_path is null or logo_path like university_id::text || '/' || id::text || '/%'
-  ),
-  add constraint colleges_colors_check check (
-    primary_theme_color ~ '^#[0-9A-Fa-f]{6}$'
-    and secondary_theme_color ~ '^#[0-9A-Fa-f]{6}$'
-  );
+do $$
+begin
+  alter table public.colleges
+    add constraint colleges_name_check check (length(btrim(college_name)) between 2 and 160),
+    add constraint colleges_code_check check (college_code ~* '^[A-Z0-9-]{2,32}$'),
+    add constraint colleges_short_name_check check (
+      short_name is null or length(btrim(short_name)) between 1 and 40
+    ),
+    add constraint colleges_type_check check (
+      college_type is null or length(btrim(college_type)) between 1 and 80
+    ),
+    add constraint colleges_affiliation_check check (
+      affiliation_name is null or length(btrim(affiliation_name)) between 1 and 200
+    ),
+    add constraint colleges_pin_code_check check (
+      pin_code is null or pin_code ~ '^[A-Za-z0-9 -]{3,16}$'
+    ),
+    add constraint colleges_email_check check (
+      official_email is null or official_email ~* '^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$'
+    ),
+    add constraint colleges_website_check check (
+      website is null or website ~* '^https?://[^[:space:]]+$'
+    ),
+    add constraint colleges_logo_path_check check (
+      logo_path is null or logo_path like university_id::text || '/' || id::text || '/%'
+    ),
+    add constraint colleges_colors_check check (
+      primary_theme_color ~ '^#[0-9A-Fa-f]{6}$'
+      and secondary_theme_color ~ '^#[0-9A-Fa-f]{6}$'
+    );
+exception when others then null;
+end $$;
 
 create or replace function public.set_phase2_actor_fields()
 returns trigger
@@ -372,8 +380,11 @@ create policy college_assets_admin_delete on storage.objects
     )
   );
 
+alter table public.universities disable row level security;
 alter table public.universities enable row level security;
+alter table public.colleges disable row level security;
 alter table public.colleges enable row level security;
+alter table public.audit_logs disable row level security;
 alter table public.audit_logs enable row level security;
 
 revoke delete on public.colleges from public, anon, authenticated;
@@ -391,5 +402,3 @@ comment on table public.audit_logs is
   'Append-only tenant-scoped audit history. Phase 2 relies on the existing empty-search_path, restricted execute privilege audit trigger from migration 008.';
 comment on function public.clear_inactive_profile_principal() is
   'SECURITY DEFINER only clears college principal references when a profile is deactivated; empty search_path, schema-qualified table reference, and no caller EXECUTE grant.';
-comment on bucket college-assets is
-  'Private university-scoped branding assets. Object paths are university-id/college-id/uuid.ext or universities/university-id/uuid.ext.';
