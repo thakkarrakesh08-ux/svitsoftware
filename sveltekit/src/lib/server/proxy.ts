@@ -1048,7 +1048,10 @@ export async function loadProxyReportRows(
 			.limit(2000);
 		const people = await loadProxyFacultyPeople(ctx);
 		const peopleMap = new Map(people.map((p) => [p.id, p]));
-		const reqMap = new Map(reqs.rows.map((r: any) => [r.id, r]));
+		const reqMap = new Map<string, Record<string, unknown>>();
+		for (const requirement of reqs.rows) {
+			reqMap.set(String(requirement.id), requirement);
+		}
 		return (data ?? []).map((s: any) => ({
 			'Requirement No': reqMap.get(s.proxy_requirement_id)?.requirement_number ?? '',
 			Date: reqMap.get(s.proxy_requirement_id)?.proxy_date ?? '',
@@ -1085,7 +1088,10 @@ export async function loadProxyReportRows(
 			.select('*')
 			.eq('university_id', ctx.university.id)
 			.limit(2000);
-		const byAlloc = new Map(rows.map((r: any) => [r.id, r]));
+		const byAlloc = new Map<string, Record<string, unknown>>();
+		for (const allocation of rows) {
+			byAlloc.set(String(allocation.id), allocation);
+		}
 		return (data ?? [])
 			.filter((o: any) => byAlloc.has(o.proxy_allocation_id))
 			.map((o: any) => ({

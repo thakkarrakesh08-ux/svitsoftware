@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { page } from '$app/stores';
+	import { page } from '$app/state';
 	import { GC_SYNC_TYPES, GC_SYNC_SCHEDULES, GCConnectionScope } from '#lib/shared/google-classroom';
 
 	let { data, form } = $props();
@@ -63,7 +63,7 @@
 						<div class="grid gap-4 md:grid-cols-2">
 							<div class="form-control">
 								<label class="label"><span class="label-text">Default Sync Schedule</span></label>
-								<select class="select select-bordered w-full" bind:value={settings.default_sync_schedule} onchange={e => updateSetting('default_sync_schedule', e.target.value)}>
+								<select class="select select-bordered w-full" bind:value={settings.default_sync_schedule} onchange={e => updateSetting('default_sync_schedule', e.currentTarget.value)}>
 									{#each GC_SYNC_SCHEDULES as schedule}
 										<option value={schedule}>{schedule}</option>
 									{/each}
@@ -76,7 +76,7 @@
 										<label class="label cursor-pointer justify-start gap-2">
 											<input type="checkbox" class="checkbox checkbox-primary" checked={settings.default_sync_types?.includes(type)} onchange={e => {
 												const types = settings.default_sync_types || [];
-												if (e.target.checked) {
+												if (e.currentTarget.checked) {
 													updateSetting('default_sync_types', [...types, type]);
 												} else {
 													updateSetting('default_sync_types', types.filter((t: string) => t !== type));
@@ -95,11 +95,11 @@
 						<div class="grid gap-4 md:grid-cols-2">
 							<div class="form-control">
 								<label class="label"><span class="label-text">Retain Sync Logs (days)</span></label>
-								<input type="number" class="input input-bordered w-full max-w-xs" min="1" max="365" value={settings.sync_log_retention_days || 90} onchange={e => updateSetting('sync_log_retention_days', parseInt(e.target.value))} />
+								<input type="number" class="input input-bordered w-full max-w-xs" min="1" max="365" value={settings.sync_log_retention_days || 90} onchange={e => updateSetting('sync_log_retention_days', parseInt(e.currentTarget.value))} />
 							</div>
 							<div class="form-control">
 								<label class="label"><span class="label-text">Retain Failed Sync Records (days)</span></label>
-								<input type="number" class="input input-bordered w-full max-w-xs" min="1" max="365" value={settings.failed_sync_retention_days || 30} onchange={e => updateSetting('failed_sync_retention_days', parseInt(e.target.value))} />
+								<input type="number" class="input input-bordered w-full max-w-xs" min="1" max="365" value={settings.failed_sync_retention_days || 30} onchange={e => updateSetting('failed_sync_retention_days', parseInt(e.currentTarget.value))} />
 							</div>
 						</div>
 					</fieldset>
@@ -108,7 +108,7 @@
 						<legend class="fieldset-legend">Conflict Resolution</legend>
 						<div class="form-control">
 							<label class="label"><span class="label-text">Default Conflict Resolution Strategy</span></label>
-							<select class="select select-bordered w-full max-w-xs" bind:value={settings.conflict_resolution} onchange={e => updateSetting('conflict_resolution', e.target.value)}>
+							<select class="select select-bordered w-full max-w-xs" bind:value={settings.conflict_resolution} onchange={e => updateSetting('conflict_resolution', e.currentTarget.value)}>
 								<option value="erp_wins">ERP Wins (Keep ERP data)</option>
 								<option value="google_wins">Google Wins (Overwrite with Google data)</option>
 								<option value="manual">Manual Review Required</option>
@@ -131,25 +131,25 @@
 						<div class="grid gap-4 md:grid-cols-2">
 							<div class="form-control">
 								<label class="label cursor-pointer justify-start gap-2">
-									<input type="checkbox" class="checkbox checkbox-primary" checked={settings.sync_assignments_enabled !== false} onchange={e => updateSetting('sync_assignments_enabled', e.target.checked)} />
+									<input type="checkbox" class="checkbox checkbox-primary" checked={settings.sync_assignments_enabled !== false} onchange={e => updateSetting('sync_assignments_enabled', e.currentTarget.checked)} />
 									<span class="label-text">Enable Assignment Sync</span>
 								</label>
 							</div>
 							<div class="form-control">
 								<label class="label cursor-pointer justify-start gap-2">
-									<input type="checkbox" class="checkbox checkbox-primary" checked={settings.sync_assignment_materials !== false} onchange={e => updateSetting('sync_assignment_materials', e.target.checked)} />
+									<input type="checkbox" class="checkbox checkbox-primary" checked={settings.sync_assignment_materials !== false} onchange={e => updateSetting('sync_assignment_materials', e.currentTarget.checked)} />
 									<span class="label-text">Sync Assignment Materials</span>
 								</label>
 							</div>
 							<div class="form-control">
 								<label class="label cursor-pointer justify-start gap-2">
-									<input type="checkbox" class="checkbox checkbox-primary" checked={settings.sync_assignment_due_dates !== false} onchange={e => updateSetting('sync_assignment_due_dates', e.target.checked)} />
+									<input type="checkbox" class="checkbox checkbox-primary" checked={settings.sync_assignment_due_dates !== false} onchange={e => updateSetting('sync_assignment_due_dates', e.currentTarget.checked)} />
 									<span class="label-text">Sync Due Dates</span>
 								</label>
 							</div>
 							<div class="form-control">
 								<label class="label cursor-pointer justify-start gap-2">
-									<input type="checkbox" class="checkbox checkbox-primary" checked={settings.sync_assignment_max_points !== false} onchange={e => updateSetting('sync_assignment_max_points', e.target.checked)} />
+									<input type="checkbox" class="checkbox checkbox-primary" checked={settings.sync_assignment_max_points !== false} onchange={e => updateSetting('sync_assignment_max_points', e.currentTarget.checked)} />
 									<span class="label-text">Sync Max Points</span>
 								</label>
 							</div>
@@ -161,25 +161,25 @@
 						<div class="grid gap-4 md:grid-cols-2">
 							<div class="form-control">
 								<label class="label cursor-pointer justify-start gap-2">
-									<input type="checkbox" class="checkbox checkbox-primary" checked={settings.sync_submissions_enabled !== false} onchange={e => updateSetting('sync_submissions_enabled', e.target.checked)} />
+									<input type="checkbox" class="checkbox checkbox-primary" checked={settings.sync_submissions_enabled !== false} onchange={e => updateSetting('sync_submissions_enabled', e.currentTarget.checked)} />
 									<span class="label-text">Enable Submission Sync</span>
 								</label>
 							</div>
 							<div class="form-control">
 								<label class="label cursor-pointer justify-start gap-2">
-									<input type="checkbox" class="checkbox checkbox-primary" checked={settings.sync_submission_grades !== false} onchange={e => updateSetting('sync_submission_grades', e.target.checked)} />
+									<input type="checkbox" class="checkbox checkbox-primary" checked={settings.sync_submission_grades !== false} onchange={e => updateSetting('sync_submission_grades', e.currentTarget.checked)} />
 									<span class="label-text">Sync Grades</span>
 								</label>
 							</div>
 							<div class="form-control">
 								<label class="label cursor-pointer justify-start gap-2">
-									<input type="checkbox" class="checkbox checkbox-primary" checked={settings.sync_late_submissions !== false} onchange={e => updateSetting('sync_late_submissions', e.target.checked)} />
+									<input type="checkbox" class="checkbox checkbox-primary" checked={settings.sync_late_submissions !== false} onchange={e => updateSetting('sync_late_submissions', e.currentTarget.checked)} />
 									<span class="label-text">Include Late Submissions</span>
 								</label>
 							</div>
 							<div class="form-control">
 								<label class="label cursor-pointer justify-start gap-2">
-									<input type="checkbox" class="checkbox checkbox-primary" checked={settings.sync_draft_grades === true} onchange={e => updateSetting('sync_draft_grades', e.target.checked)} />
+									<input type="checkbox" class="checkbox checkbox-primary" checked={settings.sync_draft_grades === true} onchange={e => updateSetting('sync_draft_grades', e.currentTarget.checked)} />
 									<span class="label-text">Sync Draft Grades</span>
 								</label>
 							</div>
@@ -191,19 +191,19 @@
 						<div class="grid gap-4 md:grid-cols-2">
 							<div class="form-control">
 								<label class="label cursor-pointer justify-start gap-2">
-									<input type="checkbox" class="checkbox checkbox-primary" checked={settings.sync_announcements_enabled !== false} onchange={e => updateSetting('sync_announcements_enabled', e.target.checked)} />
+									<input type="checkbox" class="checkbox checkbox-primary" checked={settings.sync_announcements_enabled !== false} onchange={e => updateSetting('sync_announcements_enabled', e.currentTarget.checked)} />
 									<span class="label-text">Enable Announcement Sync</span>
 								</label>
 							</div>
 							<div class="form-control">
 								<label class="label cursor-pointer justify-start gap-2">
-									<input type="checkbox" class="checkbox checkbox-primary" checked={settings.sync_materials_enabled !== false} onchange={e => updateSetting('sync_materials_enabled', e.target.checked)} />
+									<input type="checkbox" class="checkbox checkbox-primary" checked={settings.sync_materials_enabled !== false} onchange={e => updateSetting('sync_materials_enabled', e.currentTarget.checked)} />
 									<span class="label-text">Enable Material Sync</span>
 								</label>
 							</div>
 							<div class="form-control">
 								<label class="label cursor-pointer justify-start gap-2">
-									<input type="checkbox" class="checkbox checkbox-primary" checked={settings.sync_announcement_attachments !== false} onchange={e => updateSetting('sync_announcement_attachments', e.target.checked)} />
+									<input type="checkbox" class="checkbox checkbox-primary" checked={settings.sync_announcement_attachments !== false} onchange={e => updateSetting('sync_announcement_attachments', e.currentTarget.checked)} />
 									<span class="label-text">Sync Announcement Attachments</span>
 								</label>
 							</div>
@@ -215,19 +215,19 @@
 						<div class="grid gap-4 md:grid-cols-2">
 							<div class="form-control">
 								<label class="label cursor-pointer justify-start gap-2">
-									<input type="checkbox" class="checkbox checkbox-primary" checked={settings.sync_student_roster !== false} onchange={e => updateSetting('sync_student_roster', e.target.checked)} />
+									<input type="checkbox" class="checkbox checkbox-primary" checked={settings.sync_student_roster !== false} onchange={e => updateSetting('sync_student_roster', e.currentTarget.checked)} />
 									<span class="label-text">Sync Student Roster</span>
 								</label>
 							</div>
 							<div class="form-control">
 								<label class="label cursor-pointer justify-start gap-2">
-									<input type="checkbox" class="checkbox checkbox-primary" checked={settings.auto_enroll_students === true} onchange={e => updateSetting('auto_enroll_students', e.target.checked)} />
+									<input type="checkbox" class="checkbox checkbox-primary" checked={settings.auto_enroll_students === true} onchange={e => updateSetting('auto_enroll_students', e.currentTarget.checked)} />
 									<span class="label-text">Auto-enroll New Students</span>
 								</label>
 							</div>
 							<div class="form-control">
 								<label class="label cursor-pointer justify-start gap-2">
-									<input type="checkbox" class="checkbox checkbox-primary" checked={settings.sync_teacher_roster !== false} onchange={e => updateSetting('sync_teacher_roster', e.target.checked)} />
+									<input type="checkbox" class="checkbox checkbox-primary" checked={settings.sync_teacher_roster !== false} onchange={e => updateSetting('sync_teacher_roster', e.currentTarget.checked)} />
 									<span class="label-text">Sync Teacher Roster</span>
 								</label>
 							</div>
@@ -284,11 +284,11 @@
 						<div class="grid gap-4 md:grid-cols-2">
 							<div class="form-control">
 								<label class="label"><span class="label-text">Max Requests per Minute</span></label>
-								<input type="number" class="input input-bordered w-full max-w-xs" min="10" max="1000" value={settings.api_rate_limit || 600} onchange={e => updateSetting('api_rate_limit', parseInt(e.target.value))} />
+								<input type="number" class="input input-bordered w-full max-w-xs" min="10" max="1000" value={settings.api_rate_limit || 600} onchange={e => updateSetting('api_rate_limit', parseInt(e.currentTarget.value))} />
 							</div>
 							<div class="form-control">
 								<label class="label"><span class="label-text">Batch Size for Bulk Operations</span></label>
-								<input type="number" class="input input-bordered w-full max-w-xs" min="10" max="500" value={settings.batch_size || 100} onchange={e => updateSetting('batch_size', parseInt(e.target.value))} />
+								<input type="number" class="input input-bordered w-full max-w-xs" min="10" max="500" value={settings.batch_size || 100} onchange={e => updateSetting('batch_size', parseInt(e.currentTarget.value))} />
 							</div>
 						</div>
 					</fieldset>
@@ -298,21 +298,21 @@
 						<div class="grid gap-4 md:grid-cols-2">
 							<div class="form-control">
 								<label class="label cursor-pointer justify-start gap-2">
-									<input type="checkbox" class="checkbox checkbox-primary" checked={settings.retry_on_failure !== false} onchange={e => updateSetting('retry_on_failure', e.target.checked)} />
+									<input type="checkbox" class="checkbox checkbox-primary" checked={settings.retry_on_failure !== false} onchange={e => updateSetting('retry_on_failure', e.currentTarget.checked)} />
 									<span class="label-text">Auto-retry Failed Syncs</span>
 								</label>
 							</div>
 							<div class="form-control">
 								<label class="label"><span class="label-text">Max Retry Attempts</span></label>
-								<input type="number" class="input input-bordered w-full max-w-xs" min="1" max="10" value={settings.max_retry_attempts || 3} onchange={e => updateSetting('max_retry_attempts', parseInt(e.target.value))} />
+								<input type="number" class="input input-bordered w-full max-w-xs" min="1" max="10" value={settings.max_retry_attempts || 3} onchange={e => updateSetting('max_retry_attempts', parseInt(e.currentTarget.value))} />
 							</div>
 							<div class="form-control">
 								<label class="label"><span class="label-text">Retry Delay (minutes)</span></label>
-								<input type="number" class="input input-bordered w-full max-w-xs" min="1" max="60" value={settings.retry_delay_minutes || 5} onchange={e => updateSetting('retry_delay_minutes', parseInt(e.target.value))} />
+								<input type="number" class="input input-bordered w-full max-w-xs" min="1" max="60" value={settings.retry_delay_minutes || 5} onchange={e => updateSetting('retry_delay_minutes', parseInt(e.currentTarget.value))} />
 							</div>
 							<div class="form-control">
 								<label class="label cursor-pointer justify-start gap-2">
-									<input type="checkbox" class="checkbox checkbox-primary" checked={settings.alert_on_sync_failure === true} onchange={e => updateSetting('alert_on_sync_failure', e.target.checked)} />
+									<input type="checkbox" class="checkbox checkbox-primary" checked={settings.alert_on_sync_failure === true} onchange={e => updateSetting('alert_on_sync_failure', e.currentTarget.checked)} />
 									<span class="label-text">Alert on Sync Failure</span>
 								</label>
 							</div>
@@ -323,13 +323,13 @@
 						<legend class="fieldset-legend">Webhook Configuration</legend>
 						<div class="form-control">
 							<label class="label cursor-pointer justify-start gap-2">
-								<input type="checkbox" class="checkbox checkbox-primary" checked={settings.enable_webhooks === true} onchange={e => updateSetting('enable_webhooks', e.target.checked)} />
+								<input type="checkbox" class="checkbox checkbox-primary" checked={settings.enable_webhooks === true} onchange={e => updateSetting('enable_webhooks', e.currentTarget.checked)} />
 								<span class="label-text">Enable Push Notifications (Webhooks)</span>
 							</label>
 						</div>
 						<div class="form-control">
 							<label class="label"><span class="label-text">Webhook URL</span></label>
-							<input type="url" class="input input-bordered w-full max-w-md" value={settings.webhook_url || ''} onchange={e => updateSetting('webhook_url', e.target.value)} placeholder="https://your-domain.com/api/google-classroom/webhook" />
+							<input type="url" class="input input-bordered w-full max-w-md" value={settings.webhook_url || ''} onchange={e => updateSetting('webhook_url', e.currentTarget.value)} placeholder="https://your-domain.com/api/google-classroom/webhook" />
 							<label class="label-text-alt">Leave empty to use default endpoint</label>
 						</div>
 					</fieldset>

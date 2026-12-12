@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { page } from '$app/stores';
 	import { GCConnectionScope } from '#lib/shared/google-classroom';
 
 	let { data } = $props();
@@ -7,8 +6,7 @@
 	const scopeLabels: Record<GCConnectionScope, string> = {
 		university: 'University-wide',
 		college: 'College-specific',
-		department: 'Department-specific',
-		personal: 'Personal (Faculty only)'
+		faculty: 'Faculty-specific'
 	};
 
 	const getStatusBadge = (status: string) => {

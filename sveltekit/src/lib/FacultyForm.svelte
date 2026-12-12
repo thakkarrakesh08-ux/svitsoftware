@@ -72,12 +72,14 @@
 				<option value="">—</option>
 				{#each options.designations as designation (designation.id)}<option value={designation.id}>{designation.designation_name} ({designation.designation_code})</option>{/each}
 			</select>
+			{#if !options.designations.length}<small>No designations yet — add one in <a href="#quick-masters">Quick masters</a>.</small>{/if}
 		</label>
 		<label class="form-field"><span>Employment type</span>
 			<select name="employment_type_id" value={val('employment_type_id')}>
 				<option value="">—</option>
 				{#each options.employmentTypes as type (type.id)}<option value={type.id}>{type.employment_type_name} ({type.employment_type_code})</option>{/each}
 			</select>
+			{#if !options.employmentTypes.length}<small>No employment types yet — add one in <a href="#quick-masters">Quick masters</a>.</small>{/if}
 		</label>
 		<label class="form-field"><span>Joining date</span><input type="date" name="joining_date" value={val('joining_date')} /></label>
 		<label class="form-field"><span>Confirmation date</span><input type="date" name="confirmation_date" value={val('confirmation_date')} /></label>

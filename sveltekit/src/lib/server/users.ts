@@ -1,13 +1,19 @@
 import { fail, redirect } from '@sveltejs/kit';
 import type { RequestEvent } from '@sveltejs/kit';
+import { randomBytes } from 'node:crypto';
+import { PUBLIC_SITE_URL } from '$app/env/public';
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 import { actionFail, formContext, textField, uuidOrNull } from './module-utils';
+import { createSupabaseAdminClient } from './supabase';
 
 export const ROLE_CODES = ['university_admin', 'principal', 'hod', 'faculty', 'student'] as const;
 export type RoleCode = (typeof ROLE_CODES)[number];
 
 const roleCodeSchema = z.enum(ROLE_CODES);
 const uuidSchema = z.string().uuid();
+type AdminContext = Awaited<ReturnType<typeof formContext>>;
+type ScopeValidation = { message: string } | { dbError: { code?: string; message: string } } | null;
 
 export type UserRow = {
 	id: string;
@@ -15,6 +21,7 @@ export type UserRow = {
 	email: string | null;
 	is_active: boolean;
 	account_status: string | null;
+	must_change_password: boolean;
 	mobile_number: string | null;
 	memberships: Array<{
 		id: string;
@@ -26,6 +33,234 @@ export type UserRow = {
 		is_active: boolean;
 	}>;
 };
+
+async function validateMembershipScope(
+	supabase: AdminContext['supabase'],
+	universityId: string,
+	role: RoleCode,
+	collegeId: string | null,
+	departmentId: string | null
+): Promise<ScopeValidation> {
+	if (role === 'university_admin') {
+		return collegeId || departmentId
+			? { message: 'University Admin membership must not be scoped to a college or department.' }
+			: null;
+	}
+	if (!collegeId) return { message: `${role.replaceAll('_', ' ')} membership requires a college.` };
+	if (role === 'principal' && departmentId) {
+		return { message: 'Principal membership must be scoped to a college, not a department.' };
+	}
+	if ((role === 'hod' || role === 'faculty') && !departmentId) {
+		return { message: 'HOD and Faculty memberships require a department.' };
+	}
+
+	const collegeResult = await supabase
+		.from('colleges')
+		.select('id')
+		.eq('id', collegeId)
+		.eq('university_id', universityId)
+		.eq('is_active', true)
+		.maybeSingle();
+	if (collegeResult.error) return { dbError: collegeResult.error };
+	if (!collegeResult.data) return { message: 'Select an active college in this university.' };
+
+	if (departmentId) {
+		const departmentResult = await supabase
+			.from('departments')
+			.select('id')
+			.eq('id', departmentId)
+			.eq('college_id', collegeId)
+			.eq('university_id', universityId)
+			.eq('is_active', true)
+			.maybeSingle();
+		if (departmentResult.error) return { dbError: departmentResult.error };
+		if (!departmentResult.data) return { message: 'Select an active department in the selected college.' };
+	}
+
+	return null;
+}
+
+export async function createUserAccountAction(event: RequestEvent) {
+	const context = await formContext(event);
+	event.setHeaders({ 'cache-control': 'private, no-store' });
+	const formData = await event.request.formData();
+	const parsed = z
+		.object({
+			full_name: z.string().trim().min(1, 'Enter the user’s name.').max(120),
+			email: z.string().trim().email('Enter a valid email address.').max(254),
+			role: roleCodeSchema
+		})
+		.safeParse({
+			full_name: textField(formData, 'full_name'),
+			email: textField(formData, 'email').toLowerCase(),
+			role: textField(formData, 'role')
+		});
+	if (!parsed.success) {
+		return fail(400, { error: parsed.error.issues[0]?.message ?? 'Check the account details.' });
+	}
+	if (parsed.data.role === 'hod') {
+		return fail(400, { error: 'HOD roles can only be assigned through an approved HOD appointment.' });
+	}
+	const collegeValue = textField(formData, 'college_id');
+	const departmentValue = textField(formData, 'department_id');
+	if (
+		(collegeValue && !uuidSchema.safeParse(collegeValue).success) ||
+		(departmentValue && !uuidSchema.safeParse(departmentValue).success)
+	) {
+		return fail(400, { error: 'Select a valid college and department.' });
+	}
+	const collegeId = collegeValue || null;
+	const departmentId = departmentValue || null;
+
+	const scopeValidation = await validateMembershipScope(
+		context.supabase,
+		context.university.id,
+		parsed.data.role,
+		collegeId,
+		departmentId
+	);
+	if (scopeValidation && 'dbError' in scopeValidation) return actionFail(scopeValidation.dbError);
+	if (scopeValidation) return fail(400, { error: scopeValidation.message });
+
+	let admin: SupabaseClient;
+	try {
+		admin = createSupabaseAdminClient();
+	} catch {
+		return fail(503, { error: 'Account creation is unavailable until the server Auth key is configured.' });
+	}
+
+	const roleResult = await context.supabase
+		.from('roles')
+		.select('id')
+		.eq('university_id', context.university.id)
+		.eq('role_code', parsed.data.role)
+		.maybeSingle();
+	if (roleResult.error) return actionFail(roleResult.error);
+
+	const temporaryPassword = randomBytes(24).toString('base64url');
+	const { data: created, error: createError } = await admin.auth.admin.createUser({
+		email: parsed.data.email,
+		password: temporaryPassword,
+		email_confirm: true,
+		user_metadata: { full_name: parsed.data.full_name },
+		app_metadata: { must_change_password: true }
+	});
+	if (createError || !created.user) {
+		console.error(`Unable to create Auth account: ${createError?.message ?? 'missing user response'}`);
+		return fail(400, { error: 'Unable to create the account. Check whether this email is already registered.' });
+	}
+
+	const userId = created.user.id;
+	const profileRole = parsed.data.role === 'student'
+		? null
+		: parsed.data.role === 'university_admin'
+			? 'admin'
+			: parsed.data.role;
+	const profileResult = await admin
+		.from('profiles')
+		.upsert(
+			{
+				id: userId,
+				full_name: parsed.data.full_name,
+				email: parsed.data.email,
+				role: profileRole,
+				university_id: context.university.id,
+				college_id: collegeId,
+				department_id: departmentId,
+				is_active: true,
+				account_status: 'invited',
+				must_change_password: true,
+				created_by: context.user.id
+			},
+			{ onConflict: 'id' }
+		)
+		.select('id')
+		.maybeSingle();
+	if (profileResult.error || !profileResult.data) {
+		const cleanup = await admin.auth.admin.deleteUser(userId);
+		if (cleanup.error) console.error(`Unable to clean up incomplete Auth account ${userId}: ${cleanup.error.message}`);
+		if (profileResult.error) return actionFail(profileResult.error);
+		return fail(500, { error: 'The account profile could not be created.' });
+	}
+
+	const membershipResult = await admin
+		.from('user_roles')
+		.insert({
+			user_id: userId,
+			university_id: context.university.id,
+			college_id: collegeId,
+			department_id: departmentId,
+			role: parsed.data.role,
+			...(roleResult.data ? { role_id: roleResult.data.id } : {}),
+			is_active: false,
+			is_primary: true,
+			assigned_at: new Date().toISOString(),
+			assigned_by: context.user.id
+		})
+		.select('id')
+		.maybeSingle();
+	if (membershipResult.error || !membershipResult.data) {
+		const cleanup = await admin.auth.admin.deleteUser(userId);
+		if (cleanup.error) console.error(`Unable to clean up incomplete Auth account ${userId}: ${cleanup.error.message}`);
+		if (membershipResult.error) return actionFail(membershipResult.error);
+		return fail(500, { error: 'The account role could not be assigned.' });
+	}
+
+	const pendingRoleResult = await admin
+		.from('profiles')
+		.update({ pending_user_role_id: membershipResult.data.id })
+		.eq('id', userId)
+		.select('id')
+		.maybeSingle();
+	if (pendingRoleResult.error || !pendingRoleResult.data) {
+		const cleanup = await admin.auth.admin.deleteUser(userId);
+		if (cleanup.error) console.error(`Unable to clean up incomplete Auth account ${userId}: ${cleanup.error.message}`);
+		if (pendingRoleResult.error) return actionFail(pendingRoleResult.error);
+		return fail(500, { error: 'The account setup could not be completed.' });
+	}
+
+	return {
+		createdEmail: parsed.data.email,
+		createdName: parsed.data.full_name,
+		temporaryPassword
+	};
+}
+
+export async function sendPasswordResetAction(event: RequestEvent) {
+	const context = await formContext(event);
+	event.setHeaders({ 'cache-control': 'private, no-store' });
+	const formData = await event.request.formData();
+	const userId = uuidOrNull(formData.get('user_id'));
+	if (!userId) return fail(400, { error: 'Select a valid user.' });
+	if (!PUBLIC_SITE_URL) return fail(503, { error: 'Password reset email is not configured.' });
+
+	const [profileResult, membershipResult] = await Promise.all([
+		context.supabase.from('profiles').select('email').eq('id', userId).maybeSingle(),
+		context.supabase
+			.from('user_roles')
+			.select('id')
+			.eq('user_id', userId)
+			.eq('university_id', context.university.id)
+			.limit(1)
+			.maybeSingle()
+	]);
+	if (profileResult.error) return actionFail(profileResult.error);
+	if (membershipResult.error) return actionFail(membershipResult.error);
+	if (!profileResult.data?.email || !membershipResult.data) {
+		return fail(404, { error: 'User not found in this university or the account has no email.' });
+	}
+
+	const redirectTo = new URL('/auth/confirm', PUBLIC_SITE_URL).toString();
+	const { error: resetError } = await context.supabase.auth.resetPasswordForEmail(
+		profileResult.data.email,
+		{ redirectTo }
+	);
+	if (resetError) {
+		console.error(`Unable to send password reset email: ${resetError.message}`);
+		return fail(503, { error: 'Unable to send the password reset email. Try again later.' });
+	}
+	redirect(303, '/admin/users?success=password-reset-sent');
+}
 
 export async function loadUsersPage(
 	supabase: Awaited<ReturnType<typeof formContext>>['supabase'],
@@ -72,6 +307,7 @@ export async function loadUsersPage(
 			email: profile.email ? String(profile.email) : null,
 			is_active: Boolean(profile.is_active),
 			account_status: profile.account_status ? String(profile.account_status) : null,
+			must_change_password: Boolean(profile.must_change_password),
 			mobile_number: profile.mobile_number ? String(profile.mobile_number) : null,
 			memberships: []
 		});
@@ -158,6 +394,9 @@ export async function assignRoleAction(event: RequestEvent) {
 	const departmentId = uuidOrNull(formData.get('department_id'));
 	const role = roleCodeSchema.safeParse(textField(formData, 'role'));
 	if (!userId || !role.success) return fail(400, { error: 'Select a user and a valid role.' });
+	if (role.data === 'hod') {
+		return fail(400, { error: 'HOD roles can only be assigned through an approved HOD appointment.' });
+	}
 
 	if (role.data === 'university_admin' && (collegeId || departmentId)) {
 		return fail(400, { error: 'University Admin membership must not be scoped to a college or department.' });
@@ -167,6 +406,17 @@ export async function assignRoleAction(event: RequestEvent) {
 	}
 	if (role.data === 'principal' && !collegeId) {
 		return fail(400, { error: 'Principal membership requires a college.' });
+	}
+
+	const targetProfile = await context.supabase
+		.from('profiles')
+		.select('must_change_password')
+		.eq('id', userId)
+		.maybeSingle();
+	if (targetProfile.error) return actionFail(targetProfile.error);
+	if (!targetProfile.data) return fail(404, { error: 'User profile not found.' });
+	if (targetProfile.data.must_change_password) {
+		return fail(400, { error: 'Complete the user’s password setup before assigning another role.' });
 	}
 
 	// Link the Phase 4 dynamic role row when it exists for this university.
@@ -204,15 +454,27 @@ export async function setMembershipActiveAction(event: RequestEvent) {
 	const nextActive = textField(formData, 'next_active') === 'true';
 	if (!id) return fail(400, { error: 'Invalid membership.' });
 
-	if (!nextActive) {
-		const current = await context.supabase
-			.from('user_roles')
-			.select('role, user_id')
-			.eq('id', id)
-			.eq('university_id', context.university.id)
+	const current = await context.supabase
+		.from('user_roles')
+		.select('role, user_id')
+		.eq('id', id)
+		.eq('university_id', context.university.id)
+		.maybeSingle();
+	if (current.error) return actionFail(current.error);
+	if (!current.data) return fail(404, { error: 'Membership not found in this university.' });
+	if (nextActive) {
+		const profile = await context.supabase
+			.from('profiles')
+			.select('must_change_password')
+			.eq('id', current.data.user_id)
 			.maybeSingle();
-		if (current.error) return actionFail(current.error);
-		if (!current.data) return fail(404, { error: 'Membership not found in this university.' });
+		if (profile.error) return actionFail(profile.error);
+		if (profile.data?.must_change_password) {
+			return fail(400, { error: 'This account’s role activates automatically after its password is changed.' });
+		}
+	}
+
+	if (!nextActive) {
 		if (current.data.role === 'university_admin' && current.data.user_id === context.user.id) {
 			return fail(400, { error: 'You cannot deactivate your own University Admin membership.' });
 		}

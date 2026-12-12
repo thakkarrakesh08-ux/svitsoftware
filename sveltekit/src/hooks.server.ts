@@ -1,4 +1,4 @@
-import { error } from '@sveltejs/kit';
+import { error, redirect } from '@sveltejs/kit';
 import type { Handle } from '@sveltejs/kit/hooks';
 import { createSupabaseServerClient, clearSupabaseAuthCookies } from './lib/server/supabase';
 import {
@@ -22,7 +22,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 		roleAssignmentId
 	);
 
-	const { error: authError } = await event.locals.supabase.auth.getUser();
+	const { data: authData, error: authError } = await event.locals.supabase.auth.getUser();
 	if (authError && !isMissingAuthSession(authError)) {
 		if (isInvalidAuthSession(authError)) {
 			// Dead session (e.g. revoked/rotated refresh token). Discard the
@@ -36,6 +36,31 @@ export const handle: Handle = async ({ event, resolve }) => {
 		} else {
 			console.error(`Unable to verify Supabase session: ${describeAuthError(authError)}`);
 			error(503, 'Unable to verify the Supabase session.');
+		}
+	}
+
+	if (authData.user?.app_metadata?.must_change_password === true) {
+		const path = event.url.pathname;
+		const passwordSetupRoutes = new Set([
+			'/auth/confirm',
+			'/auth/logout',
+			'/forgot-password',
+			'/reset-password'
+		]);
+		const publicAsset =
+			path.startsWith('/_app/') ||
+			path.startsWith('/icons/') ||
+			['/favicon.svg', '/manifest.webmanifest', '/offline.html', '/sw.js'].includes(path);
+
+		if (!passwordSetupRoutes.has(path) && !publicAsset) {
+			event.setHeaders({ 'cache-control': 'private, no-store' });
+			if (path.startsWith('/api/')) {
+				return new Response('Password change required.', {
+					status: 403,
+					headers: { 'cache-control': 'private, no-store', 'content-type': 'text/plain; charset=utf-8' }
+				});
+			}
+			redirect(303, '/reset-password?required=1');
 		}
 	}
 

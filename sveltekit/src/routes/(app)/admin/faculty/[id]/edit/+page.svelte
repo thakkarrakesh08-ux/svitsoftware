@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import FacultyForm from '../../../../../../lib/FacultyForm.svelte';
+	import FacultyMasters from '../../../../../../lib/FacultyMasters.svelte';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -24,7 +25,11 @@
 
 {#if form?.error}<div class="alert error-banner" role="alert">{form.error}</div>{/if}
 {#if successMessage === 'updated'}<div class="success error-banner" role="status">Faculty details saved.</div>{/if}
+{#if successMessage === 'designation'}<div class="success error-banner" role="status">Designation created.</div>{/if}
+{#if successMessage === 'employment-type'}<div class="success error-banner" role="status">Employment type created.</div>{/if}
 
 <form method="POST" class="form-layout">
 	<FacultyForm options={data.options} values={values} submitLabel="Save changes" idValue={String(data.faculty.id)} />
 </form>
+
+<FacultyMasters designations={data.options.designations} employmentTypes={data.options.employmentTypes} returnTo={`/admin/faculty/${data.faculty.id}/edit`} />

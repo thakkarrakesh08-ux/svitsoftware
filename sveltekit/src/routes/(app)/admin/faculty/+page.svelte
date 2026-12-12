@@ -65,16 +65,23 @@
 
 	{#if data.rows.length}
 		<div class="table-wrap">
-			<table class="manager-table">
-				<thead><tr><th>Faculty</th><th>Employee code</th><th>College</th><th>Department</th><th>Designation</th><th>Status</th><th>Actions</th></tr></thead>
+			<table class="manager-table faculty-master-table">
+				<thead><tr><th>Faculty</th><th>Employee code</th><th>College</th><th>Department</th><th class="faculty-detail-column">Designation</th><th class="faculty-detail-column">Employment type</th><th>Status</th><th>Actions</th></tr></thead>
 				<tbody>
 					{#each data.rows as faculty (faculty.id)}
 						<tr>
-							<td><strong>{String(faculty.full_name ?? faculty.first_name ?? '—')}</strong><small class="cell-subtitle">{String(faculty.official_email ?? faculty.personal_email ?? faculty.mobile_number ?? '')}</small></td>
+							<td>
+								<strong>{String(faculty.full_name ?? faculty.first_name ?? '—')}</strong>
+								<small class="cell-subtitle">{String(faculty.official_email ?? faculty.personal_email ?? faculty.mobile_number ?? '')}</small>
+								<small class="cell-subtitle faculty-employment-summary">
+									Designation: {faculty.designation_name ?? '—'} · Employment type: {faculty.employment_type_name ?? '—'}
+								</small>
+							</td>
 							<td class="code-text">{String(faculty.employee_code ?? '—')}</td>
 							<td>{faculty.college_name ?? '—'}</td>
 							<td>{faculty.department_name ?? '—'}</td>
-							<td>{faculty.designation_name ?? '—'}</td>
+							<td class="faculty-detail-column">{faculty.designation_name ?? '—'}</td>
+							<td class="faculty-detail-column">{faculty.employment_type_name ?? '—'}</td>
 							<td><span class="status-pill" class:active={faculty.employment_status === 'Active'} class:inactive={faculty.employment_status !== 'Active'}>{String(faculty.employment_status)}</span></td>
 							<td>
 								<div class="table-actions">
@@ -105,3 +112,12 @@
 		</div>
 	</footer>
 </section>
+
+<style>
+	.faculty-employment-summary { display: none; }
+
+	@media (max-width: 1200px) {
+		.faculty-detail-column { display: none; }
+		.faculty-employment-summary { display: block; }
+	}
+</style>

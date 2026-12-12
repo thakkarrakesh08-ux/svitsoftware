@@ -85,7 +85,10 @@ export const POST: RequestHandler = async ({ request, cookies, url }) => {
         p_college_id: integration.college_id
     });
 
-    const gradeSyncEnabled = settings?.find(s => s.setting_key === 'grade_sync_enabled')?.setting_value === true;
+    const gradeSyncSetting = Array.isArray(settings)
+        ? settings.find((setting: { setting_key: string; setting_value: unknown }) => setting.setting_key === 'grade_sync_enabled')
+        : undefined;
+    const gradeSyncEnabled = gradeSyncSetting?.setting_value === true;
     if (!gradeSyncEnabled) {
         return kitError(403, 'Grade synchronization is not enabled for this integration');
     }

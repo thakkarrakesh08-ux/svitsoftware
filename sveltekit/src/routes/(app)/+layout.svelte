@@ -30,12 +30,12 @@ import {
 	import type { LayoutProps } from './$types';
 
 	let { data, children }: LayoutProps = $props();
-	let role = data.role;
+	let role = $derived(data.role);
 	let mobileNavOpen = $state(false);
 	let currentPath = $derived(page.url.pathname);
 
-	const primaryNavigation = [
-		{ label: 'Dashboard', href: '/dashboard', Icon: LayoutDashboard, available: true },
+	const primaryNavigation = $derived([
+		{ label: 'Dashboard', href: role === 'hod' ? '/hod/dashboard' : '/dashboard', Icon: LayoutDashboard, available: true },
 		{ label: 'University', href: '/university', Icon: Building2, available: true },
 		{ label: 'Colleges', href: '/admin/colleges', Icon: GraduationCap, available: true },
 		{ label: 'Academic Structure', href: '/admin/academic-structure', Icon: CalendarDays, available: true },
@@ -47,7 +47,7 @@ import {
 		{ label: 'Subjects', href: '/admin/subjects', Icon: BookOpen, available: true },
 		{ label: 'Subject Mapping', href: '/admin/subject-mapping', Icon: ClipboardList, available: true },
 		{ label: 'Academic Reports', href: '/admin/reports/academic-structure', Icon: BarChart3, available: true }
-	];
+	]);
 	const operationsNavigation = [
 		{ label: 'Users & Roles', href: '/admin/users', Icon: Users },
 		{ label: 'Students', href: '/admin/students', Icon: UserRound },
@@ -221,6 +221,19 @@ import {
 					<span>Leave calendar</span>
 				</a>
 			</nav>
+			{#if role === 'principal'}
+				<div class="nav-label">HOD APPOINTMENTS</div>
+				<nav aria-label="HOD appointment recommendations">
+					<a
+						class:active={currentPath === '/principal/hod-appointments' || currentPath.startsWith('/principal/hod-appointments/')}
+						href="/principal/hod-appointments"
+						onclick={() => (mobileNavOpen = false)}
+					>
+						<ClipboardList size={18} strokeWidth={1.8} />
+						<span>HOD recommendations</span>
+					</a>
+				</nav>
+			{/if}
 		{/if}
 
 		{#if role === 'student' || role === 'faculty'}
@@ -249,6 +262,17 @@ import {
 		{/if}
 
 		{#if role === 'university_admin'}
+			<div class="nav-label">HOD APPOINTMENTS</div>
+			<nav aria-label="HOD appointment management">
+				<a
+					class:active={currentPath === '/admin/hod-appointments' || currentPath.startsWith('/admin/hod-appointments/')}
+					href="/admin/hod-appointments"
+					onclick={() => (mobileNavOpen = false)}
+				>
+					<ClipboardList size={18} strokeWidth={1.8} />
+					<span>HOD appointments</span>
+				</a>
+			</nav>
 			<div class="nav-label">WARNING MASTERS</div>
 			<nav aria-label="Warning master settings">
 				<a

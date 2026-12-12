@@ -104,12 +104,10 @@ export async function loadPortalContext(event: RequestEvent): Promise<PortalCont
 		redirect(303, `/login?redirectTo=${encodeURIComponent(event.url.pathname)}`);
 	}
 
-	const rolesResult = await event.locals.supabase
-		.from('user_roles')
-		.select('id, university_id, role, college_id, department_id')
-		.eq('user_id', auth.data.user.id)
-		.eq('is_active', true)
-		.order('created_at', { ascending: true });
+	const expiryResult = await event.locals.supabase.rpc('expire_hod_appointments');
+	if (expiryResult.error) error(503, `Unable to update expired HOD appointments: ${expiryResult.error.message}`);
+
+	const rolesResult = await event.locals.supabase.rpc('active_user_role_assignments');
 
 	if (rolesResult.error) error(503, `Unable to load role assignments: ${rolesResult.error.message}`);
 	const parsedRoles = roleAssignmentsSchema.safeParse(rolesResult.data.map((r) => ({ id: r.id, university_id: r.university_id })));

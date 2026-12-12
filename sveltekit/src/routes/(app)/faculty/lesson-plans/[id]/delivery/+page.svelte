@@ -1,39 +1,8 @@
 <script lang="ts">
-  import { page } from '$app/stores';
   import { goto } from '$app/navigation';
-  import { enhance } from '$app/forms';
+  import type { PageProps } from './$types';
 
-  let { data }: {
-    data: {
-      deliveries: Array<{
-        timetableEntry: {
-          id: string;
-          subject: { subject_name: string; subject_code: string } | null;
-          division: { division_name: string; division_code: string } | null;
-          working_day: { day_name: string; day_code: string } | null;
-          time_slot: { slot_name: string; start_time: string; end_time: string } | null;
-          room: { room_name: string; room_code: string } | null;
-        };
-        session: {
-          id: string;
-          unit: { unit_number: number; unit_title: string } | null;
-          topic: { topic_title: string; subtopic: string } | null;
-          lesson_plan: { id: string; title: string; status: string } | null;
-        } | null;
-        delivery: {
-          id: string;
-          delivery_status: string;
-          verified_at: string | null;
-        } | null;
-        canRecord: boolean;
-        canEdit: boolean;
-      }>;
-      teachingMethods: Array<{ id: string; method_name: string }>;
-      teachingAids: Array<{ id: string; aid_name: string }>;
-      today: string;
-      facultyId: string;
-    };
-  } = $props();
+  let { data }: PageProps = $props();
 
   // State for delivery modals
   let activeDeliveryModal: string | null = null;
@@ -122,7 +91,7 @@
     fd.set('topics_not_covered', JSON.stringify(deliveryForm.topics_not_covered));
     fd.set('teaching_aids_used', JSON.stringify(deliveryForm.teaching_aids_used));
 
-    const response = await fetch(`/faculty/lesson-plans/${deliveryForm.lesson_plan_id}/delivery`, {
+    const response = await fetch(`/faculty/lesson-plans/${deliveryForm.lesson_plan_id}/delivery?/createDelivery`, {
       method: 'POST',
       body: fd,
     });
@@ -308,7 +277,7 @@
         <h3 class="text-lg font-semibold">Record Lecture Delivery</h3>
         <button on:click={closeDeliveryModal} class="text-gray-500 hover:text-gray-700 text-xl">&times;</button>
       </div>
-      <form on:submit|preventDefault={submitDelivery} class="p-6 space-y-6">
+      <form onsubmit={(event) => { event.preventDefault(); submitDelivery(event.currentTarget); }} class="p-6 space-y-6">
         <input type="hidden" name="lesson_plan_id" value={deliveryForm.lesson_plan_id} />
         <input type="hidden" name="unit_id" value={deliveryForm.unit_id} />
         <input type="hidden" name="topic_id" value={deliveryForm.topic_id} />

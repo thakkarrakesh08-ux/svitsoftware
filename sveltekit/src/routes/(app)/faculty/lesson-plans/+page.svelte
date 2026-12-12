@@ -1,60 +1,11 @@
 <script lang="ts">
-  import { page } from '$app/stores';
-  import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
-  import { createEventDispatcher } from 'svelte';
+  import type { PageProps } from './$types';
 
-  let { data }: {
-    data: {
-      plans: {
-        rows: Array<{
-          id: string;
-          lesson_plan_number: string;
-          title: string;
-          subject_name_snapshot: string;
-          subject_code_snapshot: string;
-          branch: { branch_name: string; branch_code: string } | null;
-          semester: { semester_name: string; semester_number: number } | null;
-          division: { division_name: string; division_code: string } | null;
-          academic_year: { year_name: string } | null;
-          faculty: { full_name: string; employee_code: string } | null;
-          status: string;
-          total_units: number;
-          total_topics: number;
-          planned_lectures: number;
-          created_at: string;
-          submitted_at: string | null;
-        }>;
-        filters: {
-          page: number;
-          pageSize: number;
-          q: string;
-        };
-        totalRows: number;
-        page: number;
-        pageSize: number;
-        totalPages: number;
-      };
-      options: {
-        colleges: Array<{ id: string; college_name: string; college_code: string; is_active: boolean }>;
-        departments: Array<{ id: string; department_name: string; department_code: string }>;
-        programmes: Array<{ id: string; programme_name: string; programme_code: string }>;
-        branches: Array<{ id: string; branch_name: string; branch_code: string }>;
-        semesters: Array<{ id: string; semester_name: string; semester_number: number }>;
-        academicYears: Array<{ id: string; year_name: string; is_current: boolean }>;
-        subjects: Array<{ id: string; subject_name: string; subject_code: string }>;
-        faculty: Array<{ id: string; full_name: string; employee_code: string }>;
-        allocations: Array<any>;
-        templates: Array<any>;
-      };
-      userRole: string;
-    };
-  } = $props();
+  let { data }: PageProps = $props();
 
-  const dispatch = createEventDispatcher();
-
-  let searchQuery = $derived(data.plans.filters.q);
-  let statusFilter = $derived(data.plans.filters.status);
+  let searchQuery = $derived(data.filters.q);
+  let statusFilter = $derived(data.filters.status);
   let currentPage = $derived(data.plans.page);
 
   function updateFilters() {

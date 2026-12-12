@@ -98,15 +98,24 @@ export async function loadFacultyPage(
 	const collegeNames = new Map(options.colleges.map((c) => [c.id, c.college_name]));
 	const departmentNames = new Map(options.departments.map((d) => [d.id, d.department_name]));
 	const designationNames = new Map(options.designations.map((d) => [d.id, d.designation_name]));
+	const employmentTypeNames = new Map(options.employmentTypes.map((e) => [e.id, e.employment_type_name]));
 	const rows: Array<
-		FacultyRow & { college_name: string | null; department_name: string | null; designation_name: string | null }
+		FacultyRow & {
+			college_name: string | null;
+			department_name: string | null;
+			designation_name: string | null;
+			employment_type_name: string | null;
+		}
 	> = ((result.data ?? []) as FacultyRow[]).map((row) => ({
 		...row,
 		college_name: row.college_id ? collegeNames.get(String(row.college_id)) ?? null : null,
 		department_name: row.primary_department_id
 			? departmentNames.get(String(row.primary_department_id)) ?? null
 			: null,
-		designation_name: row.designation_id ? designationNames.get(String(row.designation_id)) ?? null : null
+		designation_name: row.designation_id ? designationNames.get(String(row.designation_id)) ?? null : null,
+		employment_type_name: row.employment_type_id
+			? employmentTypeNames.get(String(row.employment_type_id)) ?? null
+			: null
 	}));
 	const totalRows = result.count ?? rows.length;
 	return {
@@ -249,6 +258,11 @@ export async function setFacultyStatusAction(event: RequestEvent) {
 	redirect(303, `/admin/faculty?success=status`);
 }
 
+function facultyMastersRedirect(formData: FormData) {
+	const raw = textField(formData, 'return_to');
+	return /^\/admin\/faculty(\/[0-9a-f-]{36}\/edit|\/new)$/i.test(raw) ? raw : '/admin/faculty/new';
+}
+
 export async function createDesignationAction(event: RequestEvent) {
 	const context = await formContext(event);
 	const formData = await event.request.formData();
@@ -261,7 +275,7 @@ export async function createDesignationAction(event: RequestEvent) {
 		.select('id')
 		.maybeSingle();
 	if (result.error) return actionFail(result.error);
-	redirect(303, '/admin/faculty/new?success=designation');
+	redirect(303, `${facultyMastersRedirect(formData)}?success=designation`);
 }
 
 export async function createEmploymentTypeAction(event: RequestEvent) {
@@ -276,5 +290,5 @@ export async function createEmploymentTypeAction(event: RequestEvent) {
 		.select('id')
 		.maybeSingle();
 	if (result.error) return actionFail(result.error);
-	redirect(303, '/admin/faculty/new?success=employment-type');
+	redirect(303, `${facultyMastersRedirect(formData)}?success=employment-type`);
 }

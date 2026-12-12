@@ -1,28 +1,29 @@
 <script lang="ts">
-  import { page } from '$app/stores';
   import { goto } from '$app/navigation';
-  import { enhance } from '$app/forms';
+  import type { PageProps } from './$types';
 
-  let { data }: {
-    data: {
-      plan: any;
-      options: any;
-      teachingMethods: any[];
-      teachingAids: any[];
-      courseOutcomes: any[];
-      userRole: string;
-    };
-  } = $props();
+  let { data }: PageProps = $props();
+  type LessonPlanUnit = (typeof data.plan.units)[number];
+  type LessonPlanTopic = (typeof data.plan.topics)[number];
+
+  type TimetableEntry = {
+    id: string;
+    effective_from?: string | null;
+    subject?: { subject_name: string } | null;
+    working_day?: { day_name: string } | null;
+    time_slot?: { start_time: string; end_time: string } | null;
+    room?: { room_name: string } | null;
+  };
 
   // Form state
   let activeTab = $state('details');
   let saving = false;
   let showUnitModal = false;
-  let editingUnit: any = null;
+  let editingUnit: LessonPlanUnit | null = null;
   let showTopicModal = false;
-  let editingTopic: any = null;
+  let editingTopic: LessonPlanTopic | null = null;
   let showSessionModal = false;
-  let timetableEntries: any[] = [];
+  let timetableEntries: TimetableEntry[] = [];
   let selectedEntries: Set<string> = new Set();
 
   // Unit form
@@ -79,7 +80,7 @@
     }
   }
 
-  function openUnitModal(unit?: any) {
+  function openUnitModal(unit?: LessonPlanUnit) {
     editingUnit = unit;
     if (unit) {
       unitForm = {
@@ -114,7 +115,7 @@
     editingUnit = null;
   }
 
-  function openTopicModal(topic?: any) {
+  function openTopicModal(topic?: LessonPlanTopic) {
     editingTopic = topic;
     if (topic) {
       topicForm = {
@@ -180,7 +181,7 @@
     if (editingUnit) fd.append('id', editingUnit.id);
 
     const action = editingUnit ? 'updateUnit' : 'addUnit';
-    const response = await fetch(`/faculty/lesson-plans/${data.plan.id}/edit?/addUnit`, {
+    const response = await fetch(`/faculty/lesson-plans/${data.plan.id}/edit?/${action}`, {
       method: 'POST',
       body: fd,
     });
@@ -552,7 +553,7 @@
         <div class="p-6 border-b">
           <h3 class="text-lg font-semibold">{editingUnit ? 'Edit Unit' : 'Add Unit'}</h3>
         </div>
-        <form on:submit|preventDefault={submitUnit} class="p-6 space-y-4">
+        <form onsubmit={(event) => { event.preventDefault(); submitUnit(event.currentTarget); }} class="p-6 space-y-4">
           <input type="hidden" name="lesson_plan_id" value={data.plan.id} />
           {#if editingUnit}<input type="hidden" name="id" value={editingUnit.id} />{/if}
           <div class="grid grid-cols-2 gap-4">
@@ -586,7 +587,7 @@
         <div class="p-6 border-b">
           <h3 class="text-lg font-semibold">{editingTopic ? 'Edit Topic' : 'Add Topic'}</h3>
         </div>
-        <form on:submit|preventDefault={submitTopic} class="p-6 space-y-4">
+        <form onsubmit={(event) => { event.preventDefault(); submitTopic(event.currentTarget); }} class="p-6 space-y-4">
           <input type="hidden" name="lesson_plan_id" value={data.plan.id} />
           {#if editingTopic}<input type="hidden" name="id" value={editingTopic.id} />{/if}
           <div><label class="block text-sm font-medium mb-1">Unit *</label><select name="unit_id" bind:value={topicForm.unit_id} class="w-full px-4 py-2 border border-gray-300 rounded-lg" required>{#each data.plan.units as u}<option value={u.id}>U{u.unit_number}: {u.unit_title}</option>{/each}</select></div>

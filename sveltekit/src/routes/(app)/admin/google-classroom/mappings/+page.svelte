@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { page } from '$app/stores';
 	import type { GCCourseMapping } from '#lib/shared/google-classroom';
 
 	let { data } = $props();

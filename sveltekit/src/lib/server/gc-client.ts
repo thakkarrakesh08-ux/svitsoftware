@@ -1,6 +1,7 @@
 // Google Classroom Integration - API Client
 // Server-side Google Classroom API wrapper with quota management and retry logic
 
+import { createHash, randomBytes } from 'node:crypto';
 import type { RequestEvent } from '@sveltejs/kit';
 import { GC_API_BASE, GC_TOKEN_URL, GC_QUOTA_LIMITS, GC_MAX_PAGE_SIZE, GC_DEFAULT_PAGE_SIZE, GC_MAX_RETRIES, GC_RETRY_BASE_DELAY_MS, GC_MAX_RETRY_DELAY_MS } from '../shared/google-classroom';
 import { encryptToken, decryptToken } from './gc-encryption';
@@ -286,7 +287,7 @@ export class GCClient {
     async listCourseStudents(courseId: string, options: {
         pageSize?: number;
         pageToken?: string;
-    } = {}): Promise<GCBatchResult<import('../shared/google-classroom').GCListStudentsResponse['students'][0]>> {
+    } = {}): Promise<GCBatchResult<NonNullable<import('../shared/google-classroom').GCListStudentsResponse['students']>[number]>> {
         const params = new URLSearchParams();
         params.set('pageSize', String(Math.min(options.pageSize ?? GC_DEFAULT_PAGE_SIZE, GC_MAX_PAGE_SIZE)));
         if (options.pageToken) params.set('pageToken', options.pageToken);
@@ -302,7 +303,7 @@ export class GCClient {
     async listCourseTeachers(courseId: string, options: {
         pageSize?: number;
         pageToken?: string;
-    } = {}): Promise<GCBatchResult<import('../shared/google-classroom').GCListTeachersResponse['teachers'][0]>> {
+    } = {}): Promise<GCBatchResult<NonNullable<import('../shared/google-classroom').GCListTeachersResponse['teachers']>[number]>> {
         const params = new URLSearchParams();
         params.set('pageSize', String(Math.min(options.pageSize ?? GC_DEFAULT_PAGE_SIZE, GC_MAX_PAGE_SIZE)));
         if (options.pageToken) params.set('pageToken', options.pageToken);
@@ -581,19 +582,6 @@ export function generatePKCE(): { codeVerifier: string; codeChallenge: string } 
     const codeVerifier = randomBytes(32).toString('base64url');
     const codeChallenge = createHash('sha256').update(codeVerifier).digest('base64url');
     return { codeVerifier, codeChallenge };
-}
-
-function createHash(algorithm: string) {
-    return {
-        update(data: string) {
-            return {
-                digest(encoding: string) {
-                    const crypto = require('crypto');
-                    return crypto.createHash(algorithm).update(data).digest(encoding);
-                }
-            };
-        }
-    };
 }
 
 /**

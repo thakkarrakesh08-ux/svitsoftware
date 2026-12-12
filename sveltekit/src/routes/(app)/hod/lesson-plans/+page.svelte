@@ -1,49 +1,11 @@
 <script lang="ts">
-  import { page } from '$app/stores';
   import { goto } from '$app/navigation';
+  import type { PageProps } from './$types';
 
-  let { data }: {
-    data: {
-      plans: {
-        rows: Array<{
-          id: string;
-          lesson_plan_number: string;
-          title: string;
-          subject_name_snapshot: string;
-          subject_code_snapshot: string;
-          branch: { branch_name: string; branch_code: string } | null;
-          semester: { semester_name: string; semester_number: number } | null;
-          division: { division_name: string; division_code: string } | null;
-          academic_year: { year_name: string } | null;
-          faculty: { full_name: string; employee_code: string } | null;
-          status: string;
-          total_units: number;
-          total_topics: number;
-          planned_lectures: number;
-          created_at: string;
-          submitted_at: string | null;
-          reviewed_at: string | null;
-          approved_at: string | null;
-        }>;
-        filters: {
-          page: number;
-          pageSize: number;
-          q: string;
-          status: string;
-        };
-        totalRows: number;
-        page: number;
-        pageSize: number;
-        totalPages: number;
-      };
-      options: any;
-      userRole: string;
-      isPending: boolean;
-    };
-  } = $props();
+  let { data }: PageProps = $props();
 
-  let searchQuery = $derived(data.plans.filters.q);
-  let statusFilter = $derived(data.plans.filters.status);
+  let searchQuery = $derived(data.filters.q);
+  let statusFilter = $derived(data.filters.status);
   let currentPage = $derived(data.plans.page);
 
   function updateFilters() {

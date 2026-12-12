@@ -57,7 +57,7 @@ export const POST: RequestHandler = async ({ request, cookies, url }) => {
     }
 
     // Validate college access
-    let targetCollegeId = college_id;
+    let targetCollegeId: string | null = college_id ?? null;
     if (connection_scope === 'college') {
         if (!targetCollegeId) {
             return kitError(400, 'College ID required for college-level integration');

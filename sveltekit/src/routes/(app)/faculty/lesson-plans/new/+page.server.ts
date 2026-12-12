@@ -8,7 +8,7 @@ export const load = async (event) => {
   const options = await loadLessonPlanOptions(ctx);
 
   // Filter allocations for current faculty
-  const facultyAllocations = options.allocations.filter((a: any) => a.faculty_id === ctx.facultyId && a.is_active);
+  const facultyAllocations = options.allocations.filter((a) => a.faculty_id === ctx.facultyId && a.is_active);
 
   return {
     options: {

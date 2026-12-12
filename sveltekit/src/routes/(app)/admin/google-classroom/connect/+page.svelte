@@ -9,9 +9,8 @@
 	const scopeOptions = [
 		{ value: 'university', label: 'University-wide', description: 'Access all colleges and departments across the university' },
 		{ value: 'college', label: 'College-specific', description: 'Limit access to a specific college' },
-		{ value: 'department', label: 'Department-specific', description: 'Limit access to a specific department' },
-		{ value: 'personal', label: 'Personal (Faculty only)', description: 'For individual faculty members to connect their own account' }
-	];
+		{ value: 'faculty', label: 'Faculty-specific', description: 'For faculty members to connect their own account' }
+	] as const;
 
 	const scopeDescriptions: Record<GCConnectionScope, string[]> = {
 		university: [
@@ -26,13 +25,7 @@
 			'Manage course mappings for college',
 			'View assignments and submissions in college'
 		],
-		department: [
-			'Read courses within selected department',
-			'Sync students and faculty in department',
-			'Manage course mappings for department',
-			'View assignments and submissions in department'
-		],
-		personal: [
+		faculty: [
 			'Read only your own courses',
 			'Sync your students only',
 			'Manage your own course mappings',

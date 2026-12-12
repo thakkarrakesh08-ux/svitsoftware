@@ -1,7 +1,13 @@
 import { error } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import { requireSuperAdmin } from '../../../../../../lib/server/admin';
-import { getFacultyRecord, loadFacultyOptions, updateFacultyAction } from '../../../../../../lib/server/faculty';
+import {
+	createDesignationAction,
+	createEmploymentTypeAction,
+	getFacultyRecord,
+	loadFacultyOptions,
+	updateFacultyAction
+} from '../../../../../../lib/server/faculty';
 
 export const load: PageServerLoad = async (event) => {
 	event.setHeaders({ 'cache-control': 'private, no-store' });
@@ -20,5 +26,7 @@ export const load: PageServerLoad = async (event) => {
 };
 
 export const actions: Actions = {
-	default: updateFacultyAction
+	default: updateFacultyAction,
+	createDesignation: createDesignationAction,
+	createEmploymentType: createEmploymentTypeAction
 };

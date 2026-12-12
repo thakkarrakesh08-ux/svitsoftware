@@ -1,34 +1,9 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
-  import { page } from '$app/stores';
+  import type { PageProps } from './$types';
 
-  let { data }: {
-    data: {
-      options: {
-        colleges: Array<{ id: string; college_name: string; college_code: string; is_active: boolean }>;
-        departments: Array<{ id: string; department_name: string; department_code: string }>;
-        programmes: Array<{ id: string; programme_name: string; programme_code: string }>;
-        branches: Array<{ id: string; branch_name: string; branch_code: string; department_id: string; programme_id: string }>;
-        semesters: Array<{ id: string; semester_name: string; semester_number: number; branch_id: string }>;
-        academicYears: Array<{ id: string; year_name: string; is_current: boolean }>;
-        subjects: Array<{ id: string; subject_name: string; subject_code: string; department_id: string }>;
-        faculty: Array<{ id: string; full_name: string; employee_code: string }>;
-        allocations: Array<{
-          id: string;
-          academic_year_id: string;
-          department_id: string;
-          branch_id: string;
-          semester_id: string;
-          division_id: string | null;
-          subject_id: string;
-          allocation_type: string;
-        }>;
-        templates: Array<any>;
-      };
-      facultyId: string;
-    };
-  } = $props();
+  let { data }: PageProps = $props();
 
   // Form state
   let currentStep = 1;

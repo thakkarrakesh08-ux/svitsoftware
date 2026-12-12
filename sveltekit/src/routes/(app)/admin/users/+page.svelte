@@ -30,6 +30,7 @@
 			case 'role-created': return 'Dynamic role created.';
 			case 'role-updated': return 'Role status updated.';
 			case 'permission': return 'Role permission updated.';
+			case 'password-reset-sent': return 'Password reset link sent to the user.';
 			default: return '';
 		}
 	}
@@ -44,11 +45,18 @@
 	<div>
 		<p class="eyebrow">ACCESS MANAGEMENT</p>
 		<h1>Users & Roles</h1>
-		<p>Role memberships and dynamic permissions for {data.university.name}. Auth accounts are created in Supabase Authentication; this page assigns roles to existing profiles.</p>
+		<p>Create login accounts, assign university-scoped roles, and manage access for {data.university.name}.</p>
 	</div>
 </section>
 
-{#if form?.error}
+{#if form && 'temporaryPassword' in form}
+	<div class="success error-banner" role="status">
+		<strong>Account created for {form.createdName}</strong>
+		<p>Login ID: <code>{form.createdEmail}</code></p>
+		<p>Temporary password: <code>{form.temporaryPassword}</code></p>
+		<p>Shown only once. Share it securely; the user must choose a new password before their role is activated.</p>
+	</div>
+{:else if form?.error}
 	<div class="alert error-banner" role="alert">{form.error}</div>
 {:else if successMessage}
 	<div class="success error-banner" role="status">{successText(successMessage)}</div>
@@ -62,7 +70,41 @@
 
 <section class="panel" style="margin-bottom:16px">
 	<header class="panel-header">
-		<div><h2>Assign a role</h2><p>Scope is enforced by the database: Principal needs a college, HOD/Faculty need a department, University Admin is university-wide.</p></div>
+		<div><h2>Create user account</h2><p>The email is the login ID. A generated temporary password is shown once, and role access stays disabled until the user changes it.</p></div>
+		<UserRound size={18} />
+	</header>
+	<form method="POST" action="?/createUser" class="filter-toolbar" style="border-bottom:0;align-items:flex-end">
+		<label class="filter-field">Full name
+			<input name="full_name" autocomplete="name" maxlength="120" required />
+		</label>
+		<label class="filter-field">Login email
+			<input name="email" type="email" autocomplete="email" maxlength="254" required />
+		</label>
+		<label class="filter-field">Role
+			<select name="role" required>
+				<option value="">Select role…</option>
+				{#each data.assignableRoleCodes as code (code)}<option value={code}>{code.replaceAll('_', ' ')}</option>{/each}
+			</select>
+		</label>
+		<label class="filter-field">College
+			<select name="college_id">
+				<option value="">— None (university-wide) —</option>
+				{#each data.colleges as college (college.id)}<option value={college.id}>{college.college_name}</option>{/each}
+			</select>
+		</label>
+		<label class="filter-field">Department
+			<select name="department_id">
+				<option value="">— None —</option>
+				{#each data.departments as department (department.id)}<option value={department.id}>{department.department_name}</option>{/each}
+			</select>
+		</label>
+		<button class="primary-button" type="submit" style="min-height:39px"><Plus size={15} /> Create account</button>
+	</form>
+</section>
+
+<section class="panel" style="margin-bottom:16px">
+	<header class="panel-header">
+		<div><h2>Assign a role</h2><p>HOD roles require an approved appointment. Use HOD Appointments to assign one; other role scope is enforced by the database.</p></div>
 		<ShieldCheck size={18} />
 	</header>
 	<form method="POST" action="?/assignRole" class="filter-toolbar" style="border-bottom:0;align-items:flex-end">
@@ -76,7 +118,7 @@
 		</label>
 		<label class="filter-field">Role
 			<select name="role" required>
-				{#each data.roleCodes as code (code)}<option value={code}>{code.replaceAll('_', ' ')}</option>{/each}
+				{#each data.assignableRoleCodes as code (code)}<option value={code}>{code.replaceAll('_', ' ')}</option>{/each}
 			</select>
 		</label>
 		<label class="filter-field">College
@@ -131,18 +173,24 @@
 										<form method="POST" action="?/setMembershipActive" style="margin:0">
 											<input type="hidden" name="id" value={membership.id} />
 											<input type="hidden" name="next_active" value={String(!membership.is_active)} />
-											<button class="secondary-button" type="submit" style="min-height:26px;padding:0 9px" title={membership.is_active ? 'Deactivate membership' : 'Reactivate membership'}><Power size={12} /> {membership.is_active ? 'Deactivate' : 'Activate'}</button>
+											<button class="secondary-button" type="submit" style="min-height:26px;padding:0 9px" disabled={!membership.is_active && user.must_change_password} title={membership.is_active ? 'Deactivate membership' : user.must_change_password ? 'Activates after the user changes their password' : 'Reactivate membership'}><Power size={12} /> {membership.is_active ? 'Deactivate' : 'Activate'}</button>
 										</form>
 									</div>
 								{/each}
 							</td>
-							<td><span class="status-pill" class:active={user.is_active} class:inactive={!user.is_active}>{user.is_active ? 'Active' : 'Inactive'}</span>{#if user.account_status}<small class="cell-subtitle">{user.account_status}</small>{/if}</td>
+							<td><span class="status-pill" class:active={user.is_active} class:inactive={!user.is_active}>{user.is_active ? 'Active' : 'Inactive'}</span>{#if user.must_change_password}<small class="cell-subtitle">Password setup required</small>{:else if user.account_status}<small class="cell-subtitle">{user.account_status}</small>{/if}</td>
 							<td>
-								<form method="POST" action="?/setProfileActive" onsubmit={(e) => { if (user.is_active && !window.confirm(`Deactivate profile for ${user.full_name}?`)) e.preventDefault(); }}>
-									<input type="hidden" name="id" value={user.id} />
-									<input type="hidden" name="next_active" value={String(!user.is_active)} />
-									<button class="secondary-button" type="submit" style="min-height:32px"><Power size={14} /> {user.is_active ? 'Deactivate profile' : 'Activate profile'}</button>
-								</form>
+								<div style="display:flex;flex-wrap:wrap;gap:6px">
+									<form method="POST" action="?/sendPasswordReset">
+										<input type="hidden" name="user_id" value={user.id} />
+										<button class="secondary-button" type="submit" style="min-height:32px" disabled={!user.email} title={user.email ? 'Email a password reset link' : 'No email address is available'}><KeyRound size={14} /> Send reset link</button>
+									</form>
+									<form method="POST" action="?/setProfileActive" onsubmit={(e) => { if (user.is_active && !window.confirm(`Deactivate profile for ${user.full_name}?`)) e.preventDefault(); }}>
+										<input type="hidden" name="id" value={user.id} />
+										<input type="hidden" name="next_active" value={String(!user.is_active)} />
+										<button class="secondary-button" type="submit" style="min-height:32px"><Power size={14} /> {user.is_active ? 'Deactivate profile' : 'Activate profile'}</button>
+									</form>
+								</div>
 							</td>
 						</tr>
 					{/each}

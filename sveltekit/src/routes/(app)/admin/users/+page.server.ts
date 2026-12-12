@@ -4,8 +4,10 @@ import { requireSuperAdmin } from '../../../../lib/server/admin';
 import {
 	assignRoleAction,
 	createRoleAction,
+	createUserAccountAction,
 	loadUsersPage,
 	ROLE_CODES,
+	sendPasswordResetAction,
 	setMembershipActiveAction,
 	setProfileActiveAction,
 	setRoleActiveAction,
@@ -25,6 +27,7 @@ export const load: PageServerLoad = async (event) => {
 		return {
 			...data,
 			roleCodes: [...ROLE_CODES],
+			assignableRoleCodes: ROLE_CODES.filter((code) => code !== 'hod'),
 			filters: {
 				q: event.url.searchParams.get('q') ?? '',
 				role: event.url.searchParams.get('role') ?? 'all'
@@ -37,6 +40,8 @@ export const load: PageServerLoad = async (event) => {
 };
 
 export const actions: Actions = {
+	createUser: createUserAccountAction,
+	sendPasswordReset: sendPasswordResetAction,
 	assignRole: assignRoleAction,
 	setMembershipActive: setMembershipActiveAction,
 	setProfileActive: setProfileActiveAction,
