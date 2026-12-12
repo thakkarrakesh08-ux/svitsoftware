@@ -29,7 +29,7 @@
 </script>
 
 <svelte:head>
-	<title>Students | EduTrack</title>
+	<title>Students | SVIT CAMPUS360</title>
 	<meta name="description" content="Student master records for this university." />
 </svelte:head>
 

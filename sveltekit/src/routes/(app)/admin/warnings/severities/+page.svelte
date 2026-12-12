@@ -42,7 +42,7 @@
 </script>
 
 <svelte:head>
-	<title>Warning severity levels | EduTrack</title>
+	<title>Warning severity levels | SVIT CAMPUS360</title>
 </svelte:head>
 
 <section class="page-heading">

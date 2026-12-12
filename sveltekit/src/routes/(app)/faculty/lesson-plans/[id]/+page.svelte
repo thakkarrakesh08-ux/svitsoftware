@@ -2,122 +2,124 @@
   import { page } from '$app/stores';
   import { goto } from '$app/navigation';
 
-  export let data: {
-    plan: {
-      id: string;
-      lesson_plan_number: string;
-      title: string;
-      subject_name_snapshot: string;
-      subject_code_snapshot: string;
-      status: string;
-      total_units: number;
-      total_topics: number;
-      planned_lectures: number;
-      planned_hours: number;
-      created_at: string;
-      submitted_at: string | null;
-      reviewed_at: string | null;
-      approved_at: string | null;
-      faculty: { full_name: string; employee_code: string } | null;
-      branch: { branch_name: string; branch_code: string } | null;
-      semester: { semester_name: string; semester_number: number } | null;
-      division: { division_name: string; division_code: string } | null;
-      academic_year: { year_name: string } | null;
-      template: { template_name: string; template_code: string } | null;
-      allocation: { allocation_type: string } | null;
-      subject: { credits: number; lecture_hours: number; tutorial_hours: number; practical_hours: number } | null;
-      units: Array<{
+  let { data }: {
+    data: {
+      plan: {
         id: string;
-        unit_number: number;
-        unit_title: string;
-        unit_description: string;
+        lesson_plan_number: string;
+        title: string;
+        subject_name_snapshot: string;
+        subject_code_snapshot: string;
+        status: string;
+        total_units: number;
+        total_topics: number;
         planned_lectures: number;
         planned_hours: number;
-        unit_weightage: number;
-        planned_start_date: string | null;
-        planned_end_date: string | null;
-      }>;
-      topics: Array<{
-        id: string;
-        unit_id: string;
-        topic_title: string;
-        subtopic: string;
-        topic_description: string;
-        learning_outcomes: string;
-        teaching_method_id: string;
-        teaching_aids: string[];
-        planned_lecture_count: number;
-        planned_duration_minutes: number;
-        planned_date: string | null;
-        sequence_order: number;
-        assessment_method: string;
-        reference_material: string;
-        course_outcome_mapping: string[];
-        programme_outcome_mapping: string[];
-        status: string;
-      }>;
-      sessions: Array<{
-        id: string;
-        unit_id: string | null;
-        topic_id: string | null;
-        timetable_entry_id: string;
-        planned_date: string;
-        planned_start_time: string;
-        planned_end_time: string;
-        planned_duration_minutes: number;
-        original_faculty_id: string;
-        assigned_faculty_id: string | null;
-        session_status: string;
-        unit: { unit_number: number; unit_title: string } | null;
-        topic: { topic_title: string; subtopic: string } | null;
-        timetable_entry: {
-          working_day: { day_name: string; day_code: string } | null;
-          time_slot: { slot_name: string; start_time: string; end_time: string } | null;
-          room: { room_name: string; room_code: string } | null;
-        } | null;
-      }>;
-      deliveries: Array<{
-        id: string;
-        lecture_date: string;
-        actual_start_time: string | null;
-        actual_end_time: string | null;
-        actual_duration_minutes: number | null;
-        original_faculty_id: string;
-        actual_delivering_faculty_id: string;
-        proxy_allocation_id: string | null;
-        delivery_status: string;
-        topics_covered: string[];
-        topics_not_covered: string[];
-        reason_for_deviation: string;
-        teaching_method_used: string | null;
-        teaching_aids_used: string[];
-        student_engagement_notes: string;
-        assessment_conducted: string;
-        verified_at: string | null;
-        proxy: { allocation_number: string; allocation_status: string } | null;
-      }>;
-      reviews: Array<{
-        id: string;
-        reviewer_role: string;
-        review_status: string;
-        remarks: string | null;
-        revision_required: boolean;
-        reviewed_at: string;
-        reviewer: { full_name: string; email: string } | null;
-      }>;
-      events: Array<{
-        id: string;
-        event_type: string;
-        old_value: any;
-        new_value: any;
-        remarks: string | null;
-        performed_at: string;
-        performed_by_user: { full_name: string; email: string } | null;
-      }>;
+        created_at: string;
+        submitted_at: string | null;
+        reviewed_at: string | null;
+        approved_at: string | null;
+        faculty: { full_name: string; employee_code: string } | null;
+        branch: { branch_name: string; branch_code: string } | null;
+        semester: { semester_name: string; semester_number: number } | null;
+        division: { division_name: string; division_code: string } | null;
+        academic_year: { year_name: string } | null;
+        template: { template_name: string; template_code: string } | null;
+        allocation: { allocation_type: string } | null;
+        subject: { credits: number; lecture_hours: number; tutorial_hours: number; practical_hours: number } | null;
+        units: Array<{
+          id: string;
+          unit_number: number;
+          unit_title: string;
+          unit_description: string;
+          planned_lectures: number;
+          planned_hours: number;
+          unit_weightage: number;
+          planned_start_date: string | null;
+          planned_end_date: string | null;
+        }>;
+        topics: Array<{
+          id: string;
+          unit_id: string;
+          topic_title: string;
+          subtopic: string;
+          topic_description: string;
+          learning_outcomes: string;
+          teaching_method_id: string;
+          teaching_aids: string[];
+          planned_lecture_count: number;
+          planned_duration_minutes: number;
+          planned_date: string | null;
+          sequence_order: number;
+          assessment_method: string;
+          reference_material: string;
+          course_outcome_mapping: string[];
+          programme_outcome_mapping: string[];
+          status: string;
+        }>;
+        sessions: Array<{
+          id: string;
+          unit_id: string | null;
+          topic_id: string | null;
+          timetable_entry_id: string;
+          planned_date: string;
+          planned_start_time: string;
+          planned_end_time: string;
+          planned_duration_minutes: number;
+          original_faculty_id: string;
+          assigned_faculty_id: string | null;
+          session_status: string;
+          unit: { unit_number: number; unit_title: string } | null;
+          topic: { topic_title: string; subtopic: string } | null;
+          timetable_entry: {
+            working_day: { day_name: string; day_code: string } | null;
+            time_slot: { slot_name: string; start_time: string; end_time: string } | null;
+            room: { room_name: string; room_code: string } | null;
+          } | null;
+        }>;
+        deliveries: Array<{
+          id: string;
+          lecture_date: string;
+          actual_start_time: string | null;
+          actual_end_time: string | null;
+          actual_duration_minutes: number | null;
+          original_faculty_id: string;
+          actual_delivering_faculty_id: string;
+          proxy_allocation_id: string | null;
+          delivery_status: string;
+          topics_covered: string[];
+          topics_not_covered: string[];
+          reason_for_deviation: string;
+          teaching_method_used: string | null;
+          teaching_aids_used: string[];
+          student_engagement_notes: string;
+          assessment_conducted: string;
+          verified_at: string | null;
+          proxy: { allocation_number: string; allocation_status: string } | null;
+        }>;
+        reviews: Array<{
+          id: string;
+          reviewer_role: string;
+          review_status: string;
+          remarks: string | null;
+          revision_required: boolean;
+          reviewed_at: string;
+          reviewer: { full_name: string; email: string } | null;
+        }>;
+        events: Array<{
+          id: string;
+          event_type: string;
+          old_value: any;
+          new_value: any;
+          remarks: string | null;
+          performed_at: string;
+          performed_by_user: { full_name: string; email: string } | null;
+        }>;
+      };
+      userRole: string;
+      facultyId: string;
     };
-    userRole: string;
-    facultyId: string;
-  };
+  } = $props();
 
   function formatDate(dateStr: string | null): string {
     if (!dateStr) return '—';
@@ -172,7 +174,7 @@
     return badges[status] || { label: status, class: 'bg-gray-100 text-gray-800' };
   }
 
-  const activeTab = $state('overview');
+  let activeTab = $state('overview');
 </script>
 
 <div class="space-y-6">
@@ -181,9 +183,7 @@
     <div class="flex-1">
       <div class="flex items-center gap-3">
         <h1 class="text-2xl font-bold text-gray-900">{data.plan.title}</h1>
-        {#let badge = getStatusBadge(data.plan.status)}
-          <span class="inline-flex px-3 py-1 text-sm font-semibold rounded-full {badge.class}">{badge.label}</span>
-        {/let}
+        <span class="inline-flex px-3 py-1 text-sm font-semibold rounded-full {getStatusBadge(data.plan.status).class}">{getStatusBadge(data.plan.status).label}</span>
       </div>
       <p class="text-gray-600 mt-1">{data.plan.lesson_plan_number} · {data.plan.subject_code_snapshot} - {data.plan.subject_name_snapshot}</p>
     </div>
@@ -298,9 +298,7 @@
             </div>
             <div class="p-4 bg-gray-50 rounded-lg">
               <p class="text-xs font-medium text-gray-500 uppercase">Status</p>
-              {#let badge = getStatusBadge(data.plan.status)}
-                <p class="text-lg font-semibold"><span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full {badge.class}">{badge.label}</span></p>
-              {/let}
+              <p class="text-lg font-semibold"><span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full {getStatusBadge(data.plan.status).class}">{getStatusBadge(data.plan.status).label}</span></p>
             </div>
             <div class="p-4 bg-gray-50 rounded-lg">
               <p class="text-xs font-medium text-gray-500 uppercase">Subject</p>
@@ -418,11 +416,9 @@
                       <td class="px-4 py-3 text-sm text-gray-900">{topic.planned_lecture_count}</td>
                       <td class="px-4 py-3 text-sm text-gray-900">{topic.planned_duration_minutes} min</td>
                       <td class="px-4 py-3 text-sm text-gray-500">{formatDateOnly(topic.planned_date)}</td>
-                      <td class="px-4 py-3">
-                        {#let badge = getStatusBadge(topic.status)}
-                          <span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full {badge.class}">{badge.label}</span>
-                        {/let}
-                      </td>
+                         <td class="px-4 py-3">
+                           <span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full {getStatusBadge(topic.status).class}">{getStatusBadge(topic.status).label}</span>
+                         </td>
                     </tr>
                   {/each}
                 </tbody>
@@ -463,11 +459,9 @@
                         {/if}
                       </td>
                       <td class="px-4 py-3 text-sm text-gray-500">{session.timetable_entry?.room?.room_name || '—'}</td>
-                      <td class="px-4 py-3">
-                        {#let badge = getStatusBadge(session.session_status)}
-                          <span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full {badge.class}">{badge.label}</span>
-                        {/let}
-                      </td>
+                         <td class="px-4 py-3">
+                           <span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full {getStatusBadge(session.session_status).class}">{getStatusBadge(session.session_status).label}</span>
+                         </td>
                     </tr>
                   {/each}
                 </tbody>
@@ -506,24 +500,22 @@
                           <br><span class="text-xs text-purple-600">{delivery.proxy.allocation_number}</span>
                         {/if}
                       </td>
-                      <td class="px-4 py-3">
-                        {#let badge = getDeliveryStatusBadge(delivery.delivery_status)}
-                          <span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full {badge.class}">{badge.label}</span>
-                        {/let}
-                      </td>
+                         <td class="px-4 py-3">
+                           <span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full {getDeliveryStatusBadge(delivery.delivery_status).class}">{getDeliveryStatusBadge(delivery.delivery_status).label}</span>
+                         </td>
                       <td class="px-4 py-3 text-sm text-gray-500 max-w-xs truncate">
                         {delivery.topics_covered.join(', ') || '—'}
                       </td>
-                      <td class="px-4 py-3 text-sm">
-                        {delivery.verified_at ? (
-                          <span class="inline-flex items-center text-green-600">
-                            <svg class="w-4 h-4 mr-1" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg>
-                            Verified
-                          </span>
-                        ) : (
-                          <span class="text-gray-400">Pending</span>
-                        )}
-                      </td>
+                       <td class="px-4 py-3 text-sm">
+                         {#if delivery.verified_at}
+                           <span class="inline-flex items-center text-green-600">
+                             <svg class="w-4 h-4 mr-1" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg>
+                             Verified
+                           </span>
+                         {:else}
+                           <span class="text-gray-400">Pending</span>
+                         {/if}
+                       </td>
                     </tr>
                   {/each}
                 </tbody>
@@ -542,13 +534,11 @@
                 <div class="border border-gray-200 rounded-lg p-4">
                   <div class="flex items-start justify-between">
                     <div>
-                      <div class="flex items-center gap-2">
-                        <span class="font-medium text-gray-900">{review.reviewer?.full_name || 'Unknown'}</span>
-                        <span class="text-xs text-gray-500">({review.reviewer_role.toUpperCase()})</span>
-                        {#let badge = getStatusBadge(review.review_status)}
-                          <span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full {badge.class}">{badge.label}</span>
-                        {/let}
-                      </div>
+                        <div class="flex items-center gap-2">
+                          <span class="font-medium text-gray-900">{review.reviewer?.full_name || 'Unknown'}</span>
+                          <span class="text-xs text-gray-500">({review.reviewer_role.toUpperCase()})</span>
+                          <span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full {getStatusBadge(review.review_status).class}">{getStatusBadge(review.review_status).label}</span>
+                        </div>
                       <p class="text-sm text-gray-500 mt-1">{formatDate(review.reviewed_at)}</p>
                     </div>
                   </div>

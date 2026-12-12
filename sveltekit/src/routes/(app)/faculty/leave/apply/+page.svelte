@@ -12,7 +12,7 @@
 	}
 </script>
 
-<svelte:head><title>Apply for leave | EduTrack</title><meta name="description" content="Apply for leave with server-side calculation preview." /></svelte:head>
+<svelte:head><title>Apply for leave | SVIT CAMPUS360</title><meta name="description" content="Apply for leave with server-side calculation preview." /></svelte:head>
 
 <a class="back-link" href="/faculty/leave"><ArrowLeft size={15} /> My leave dashboard</a>
 

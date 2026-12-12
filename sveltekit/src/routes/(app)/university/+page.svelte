@@ -23,7 +23,7 @@
 	}
 </script>
 
-<svelte:head><title>University profile | EduTrack</title></svelte:head>
+<svelte:head><title>University profile | SVIT CAMPUS360</title></svelte:head>
 
 <section class="page-heading">
 	<div>

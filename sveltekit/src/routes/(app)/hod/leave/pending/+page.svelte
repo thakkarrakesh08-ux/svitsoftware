@@ -6,7 +6,7 @@
 	let { data }: PageProps = $props();
 </script>
 
-<svelte:head><title>Pending leave approvals | EduTrack</title><meta name="description" content="HOD approval queue for department leave applications." /></svelte:head>
+<svelte:head><title>Pending leave approvals | SVIT CAMPUS360</title><meta name="description" content="HOD approval queue for department leave applications." /></svelte:head>
 
 <section class="page-heading">
 	<div>

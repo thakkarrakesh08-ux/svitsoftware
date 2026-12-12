@@ -24,7 +24,7 @@
 </script>
 
 <svelte:head>
-	<title>Warnings | EduTrack</title>
+	<title>Warnings | SVIT CAMPUS360</title>
 	<meta name="description" content="Issue and track warnings for students and staff." />
 </svelte:head>
 

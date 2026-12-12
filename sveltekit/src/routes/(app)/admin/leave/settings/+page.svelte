@@ -6,7 +6,7 @@
 	const collegeName = (id: string | null) => (id ? data.colleges.find((c: any) => c.id === id)?.college_name ?? 'College' : 'University-wide (default)');
 </script>
 
-<svelte:head><title>Leave settings | EduTrack</title><meta name="description" content="University and per-college leave settings — numbering, counting rules, sessions and uploads." /></svelte:head>
+<svelte:head><title>Leave settings | SVIT CAMPUS360</title><meta name="description" content="University and per-college leave settings — numbering, counting rules, sessions and uploads." /></svelte:head>
 
 <section class="page-heading">
 	<div>

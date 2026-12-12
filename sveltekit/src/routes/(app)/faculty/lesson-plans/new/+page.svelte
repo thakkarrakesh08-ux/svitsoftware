@@ -3,30 +3,32 @@
   import { goto } from '$app/navigation';
   import { page } from '$app/stores';
 
-  export let data: {
-    options: {
-      colleges: Array<{ id: string; college_name: string; college_code: string; is_active: boolean }>;
-      departments: Array<{ id: string; department_name: string; department_code: string }>;
-      programmes: Array<{ id: string; programme_name: string; programme_code: string }>;
-      branches: Array<{ id: string; branch_name: string; branch_code: string; department_id: string; programme_id: string }>;
-      semesters: Array<{ id: string; semester_name: string; semester_number: number; branch_id: string }>;
-      academicYears: Array<{ id: string; year_name: string; is_current: boolean }>;
-      subjects: Array<{ id: string; subject_name: string; subject_code: string; department_id: string }>;
-      faculty: Array<{ id: string; full_name: string; employee_code: string }>;
-      allocations: Array<{
-        id: string;
-        academic_year_id: string;
-        department_id: string;
-        branch_id: string;
-        semester_id: string;
-        division_id: string | null;
-        subject_id: string;
-        allocation_type: string;
-      }>;
-      templates: Array<any>;
+  let { data }: {
+    data: {
+      options: {
+        colleges: Array<{ id: string; college_name: string; college_code: string; is_active: boolean }>;
+        departments: Array<{ id: string; department_name: string; department_code: string }>;
+        programmes: Array<{ id: string; programme_name: string; programme_code: string }>;
+        branches: Array<{ id: string; branch_name: string; branch_code: string; department_id: string; programme_id: string }>;
+        semesters: Array<{ id: string; semester_name: string; semester_number: number; branch_id: string }>;
+        academicYears: Array<{ id: string; year_name: string; is_current: boolean }>;
+        subjects: Array<{ id: string; subject_name: string; subject_code: string; department_id: string }>;
+        faculty: Array<{ id: string; full_name: string; employee_code: string }>;
+        allocations: Array<{
+          id: string;
+          academic_year_id: string;
+          department_id: string;
+          branch_id: string;
+          semester_id: string;
+          division_id: string | null;
+          subject_id: string;
+          allocation_type: string;
+        }>;
+        templates: Array<any>;
+      };
+      facultyId: string;
     };
-    facultyId: string;
-  };
+  } = $props();
 
   // Form state
   let currentStep = 1;
@@ -104,22 +106,26 @@
   );
 
   // Auto-populate from allocation selection
-  $: if (formData.faculty_subject_allocation_id && selectedAllocation) {
-    formData.academic_year_id = selectedAllocation.academic_year_id;
-    formData.department_id = selectedAllocation.department_id;
-    formData.branch_id = selectedAllocation.branch_id;
-    formData.semester_id = selectedAllocation.semester_id;
-    formData.division_id = selectedAllocation.division_id || '';
-    formData.subject_id = selectedAllocation.subject_id;
-    formData.college_id = data.options.branches.find(b => b.id === selectedAllocation.branch_id)?.college_id || '';
-    formData.programme_id = data.options.branches.find(b => b.id === selectedAllocation.branch_id)?.programme_id || '';
-  }
+  $effect(() => {
+    if (formData.faculty_subject_allocation_id && selectedAllocation) {
+      formData.academic_year_id = selectedAllocation.academic_year_id;
+      formData.department_id = selectedAllocation.department_id;
+      formData.branch_id = selectedAllocation.branch_id;
+      formData.semester_id = selectedAllocation.semester_id;
+      formData.division_id = selectedAllocation.division_id || '';
+      formData.subject_id = selectedAllocation.subject_id;
+      formData.college_id = data.options.branches.find(b => b.id === selectedAllocation.branch_id)?.college_id || '';
+      formData.programme_id = data.options.branches.find(b => b.id === selectedAllocation.branch_id)?.programme_id || '';
+    }
+  });
 
   // Auto-populate from subject selection
-  $: if (formData.subject_id && selectedSubject) {
-    formData.subject_name_snapshot = selectedSubject.subject_name;
-    formData.subject_code_snapshot = selectedSubject.subject_code;
-  }
+  $effect(() => {
+    if (formData.subject_id && selectedSubject) {
+      formData.subject_name_snapshot = selectedSubject.subject_name;
+      formData.subject_code_snapshot = selectedSubject.subject_code;
+    }
+  });
 
   function validateStep(step: number): boolean {
     errors = {};

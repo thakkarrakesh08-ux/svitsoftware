@@ -1,12 +1,14 @@
 import { error, redirect } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { assertSameOrigin, isMissingAuthSession, ROLE_COOKIE } from '../../../lib/server/admin';
+import { assertSameOrigin, ROLE_COOKIE } from '../../../lib/server/admin';
+import { describeAuthError, isUnauthenticatedAuthError } from '../../../lib/server/auth-session';
 import { createSupabaseServerClient } from '../../../lib/server/supabase';
 
 export const POST: RequestHandler = async (event) => {
 	assertSameOrigin(event);
 	const auth = await event.locals.supabase.auth.getUser();
-	if (auth.error && !isMissingAuthSession(auth.error)) {
+	if (auth.error && !isUnauthenticatedAuthError(auth.error)) {
+		console.error(`Unable to verify Supabase session: ${describeAuthError(auth.error)}`);
 		error(503, 'Unable to verify the Supabase session.');
 	}
 	if (!auth.data.user) redirect(303, '/login');

@@ -6,7 +6,7 @@
 </script>
 
 <svelte:head>
-	<title>Sign in | EduTrack</title>
+	<title>Sign in | SVIT CAMPUS360</title>
 	<meta name="description" content="Secure university administrator sign-in." />
 </svelte:head>
 

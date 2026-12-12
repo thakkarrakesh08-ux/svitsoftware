@@ -9,7 +9,7 @@
 	}
 </script>
 
-<svelte:head><title>Department leave history | EduTrack</title><meta name="description" content="Your leave applications and complete audit history." /></svelte:head>
+<svelte:head><title>Department leave history | SVIT CAMPUS360</title><meta name="description" content="Your leave applications and complete audit history." /></svelte:head>
 
 <a class="back-link" href="/hod/leave"><ArrowLeft size={15} /> My leave dashboard</a>
 

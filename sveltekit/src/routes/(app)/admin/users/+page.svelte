@@ -36,7 +36,7 @@
 </script>
 
 <svelte:head>
-	<title>Users & Roles | EduTrack</title>
+	<title>Users & Roles | SVIT CAMPUS360</title>
 	<meta name="description" content="Manage university users, role memberships and permissions." />
 </svelte:head>
 

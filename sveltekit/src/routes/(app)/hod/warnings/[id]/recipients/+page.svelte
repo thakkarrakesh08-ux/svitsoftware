@@ -12,7 +12,7 @@
 </script>
 
 <svelte:head>
-	<title>Recipients — Warning {warning.warning_number} | EduTrack</title>
+	<title>Recipients — Warning {warning.warning_number} | SVIT CAMPUS360</title>
 </svelte:head>
 
 <section class="page-heading">

@@ -48,7 +48,7 @@
 </script>
 
 <svelte:head>
-	<title>Warning templates | EduTrack</title>
+	<title>Warning templates | SVIT CAMPUS360</title>
 </svelte:head>
 
 <section class="page-heading">

@@ -5,7 +5,7 @@
 	let { form }: { form: ActionData } = $props();
 </script>
 
-<svelte:head><title>Reset password | EduTrack</title></svelte:head>
+<svelte:head><title>Reset password | SVIT CAMPUS360</title></svelte:head>
 
 <main class="auth-page">
 	<section class="auth-card">

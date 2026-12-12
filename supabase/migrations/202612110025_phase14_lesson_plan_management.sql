@@ -455,10 +455,11 @@ create table if not exists public.lesson_plan_delivery_records (
   verified_at timestamptz,
   created_by uuid references auth.users(id) on delete set null,
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now(),
-  constraint lesson_plan_delivery_unique_session unique (lesson_plan_session_id) where lesson_plan_session_id is not null,
-  constraint lesson_plan_delivery_timetable_date_key unique (timetable_entry_id, lecture_date, actual_delivering_faculty_id) where lesson_plan_session_id is null
+  updated_at timestamptz not null default now()
 );
+-- Partial unique indexes (PostgreSQL does not allow WHERE on a table UNIQUE constraint)
+create unique index if not exists lesson_plan_delivery_unique_session on public.lesson_plan_delivery_records (lesson_plan_session_id) where lesson_plan_session_id is not null;
+create unique index if not exists lesson_plan_delivery_timetable_date_key on public.lesson_plan_delivery_records (timetable_entry_id, lecture_date, actual_delivering_faculty_id) where lesson_plan_session_id is null;
 create index if not exists lesson_plan_delivery_plan_idx on public.lesson_plan_delivery_records(lesson_plan_id, lecture_date);
 create index if not exists lesson_plan_delivery_faculty_idx on public.lesson_plan_delivery_records(actual_delivering_faculty_id, lecture_date);
 create index if not exists lesson_plan_delivery_original_faculty_idx on public.lesson_plan_delivery_records(original_faculty_id, lecture_date);

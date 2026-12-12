@@ -70,8 +70,7 @@ export async function lessonPlanContext(
   event: RequestEvent,
   allowedRoles?: string[]
 ): Promise<LessonPlanContext> {
-  const { getSupabase } = await import('@supabase/auth-helpers-sveltekit');
-  const supabase = getSupabase(event);
+  const supabase = event.locals.supabase;
 
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) throw error(401, 'Unauthorized');
@@ -239,6 +238,7 @@ export async function updateLessonPlanTemplateAction(event: RequestEvent) {
 // ============================================
 
 export async function loadLessonPlanOptions(ctx: LessonPlanContext) {
+  type TemplateRow = { id: string; template_name: string; template_code: string; college_id: string | null; department_id: string | null; programme_id: string | null; subject_id: string | null; is_active: boolean };
   const [colleges, departments, programmes, branches, semesters, years, subjects, faculty, allocations, templates] = await Promise.all([
     ctx.supabase.from('colleges').select('id, college_name, college_code, is_active').eq('university_id', ctx.university.id).order('college_name'),
     ctx.supabase.from('departments').select('id, department_name, department_code, college_id, is_active').eq('university_id', ctx.university.id).order('department_name'),
@@ -248,7 +248,7 @@ export async function loadLessonPlanOptions(ctx: LessonPlanContext) {
     ctx.supabase.from('academic_years').select('id, year_name, college_id, is_active, is_current').eq('university_id', ctx.university.id).order('start_date', { ascending: false }),
     ctx.supabase.from('subjects').select('id, subject_name, subject_code, college_id, department_id, is_active').eq('university_id', ctx.university.id).order('subject_name'),
     ctx.supabase.from('faculty_profiles').select('id, full_name, employee_code, college_id, primary_department_id, employment_status').eq('university_id', ctx.university.id).eq('employment_status', 'Active').order('full_name'),
-    ctx.supabase.from('faculty_subject_allocations').select('id, faculty_id, academic_year_id, department_id, branch_id, semester_id, division_id, subject_id, allocation_type, is_active').eq('university_id', ctx.university.id).eq('is_active', true),
+    ctx.supabase.from('faculty_subject_allocations').select('id, faculty_id, academic_year_id, department_id, branch_id, semester_id, division_id, subject_id, allocation_type, is_active, college_id').eq('university_id', ctx.university.id).eq('is_active', true),
     ctx.supabase.from('lesson_plan_templates').select('id, template_name, template_code, college_id, department_id, programme_id, subject_id, is_active').eq('university_id', ctx.university.id).eq('is_active', true),
   ]);
 

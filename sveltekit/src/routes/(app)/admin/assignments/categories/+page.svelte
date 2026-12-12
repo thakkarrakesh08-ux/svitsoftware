@@ -5,7 +5,7 @@
 	const successText: Record<string, string> = { master_created: 'Created.', master_updated: 'Updated.', master_deleted: 'Deleted.', settings_saved: 'Saved.' };
 </script>
 
-<svelte:head><title>Assignment categories | EduTrack</title><meta name="description" content="Manage dynamic assignment assignment categories." /></svelte:head>
+<svelte:head><title>Assignment categories | SVIT CAMPUS360</title><meta name="description" content="Manage dynamic assignment assignment categories." /></svelte:head>
 
 <section class="page-heading"><div><p class="eyebrow">UNIVERSITY ADMIN · ASSIGNMENTS</p><h1>Assignment categories</h1><p>Dynamic master data used by the assignment creation workflow. Deactivate instead of deleting when history may reference a record.</p></div></section>
 

@@ -7,7 +7,7 @@
 	const success = $derived(data.successMessage);
 </script>
 
-<svelte:head><title>Assignments | EduTrack</title><meta name="description" content="Department assignments with independent per-faculty tracking, monitoring and review." /></svelte:head>
+<svelte:head><title>Assignments | SVIT CAMPUS360</title><meta name="description" content="Department assignments with independent per-faculty tracking, monitoring and review." /></svelte:head>
 
 <section class="page-heading">
 	<div><p class="eyebrow">FACULTY WORK MONITORING</p><h1>Assignments</h1><p>Department assignments with independent per-faculty tracking, monitoring and review.</p></div>

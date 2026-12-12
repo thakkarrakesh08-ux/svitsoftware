@@ -12,7 +12,7 @@
 	}
 </script>
 
-<svelte:head><title>Academic reports | EduTrack</title></svelte:head>
+<svelte:head><title>Academic reports | SVIT CAMPUS360</title></svelte:head>
 
 <section class="page-heading print-hidden">
 	<div>

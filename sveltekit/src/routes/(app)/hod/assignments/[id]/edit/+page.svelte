@@ -4,7 +4,7 @@
 	let { data, form }: PageProps = $props();
 </script>
 
-<svelte:head><title>Edit assignment draft | EduTrack</title><meta name="description" content="Edit a draft assignment before publishing." /></svelte:head>
+<svelte:head><title>Edit assignment draft | SVIT CAMPUS360</title><meta name="description" content="Edit a draft assignment before publishing." /></svelte:head>
 
 <a class="back-link" href={`/hod/assignments/${data.assignment.id}`}>← Back to assignment</a>
 <section class="page-heading">

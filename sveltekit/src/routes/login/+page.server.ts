@@ -1,7 +1,7 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import { z } from 'zod';
 import type { Actions, PageServerLoad } from './$types';
-import { isMissingAuthSession } from '../../lib/server/admin';
+import { describeAuthError, isUnauthenticatedAuthError } from '../../lib/server/auth-session';
 
 const loginSchema = z.object({
 	email: z.string().trim().email('Enter a valid email address.'),
@@ -17,7 +17,8 @@ function safeDestination(value: FormDataEntryValue | null): string {
 
 export const load: PageServerLoad = async ({ locals, url }) => {
 	const { data, error: sessionError } = await locals.supabase.auth.getUser();
-	if (sessionError && !isMissingAuthSession(sessionError)) {
+	if (sessionError && !isUnauthenticatedAuthError(sessionError)) {
+		console.error(`Unable to verify Supabase session: ${describeAuthError(sessionError)}`);
 		error(503, 'Unable to verify the Supabase session.');
 	}
 	if (data.user) redirect(303, '/dashboard');

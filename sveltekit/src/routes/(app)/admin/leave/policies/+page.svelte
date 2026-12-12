@@ -9,7 +9,7 @@
 	};
 </script>
 
-<svelte:head><title>Leave policies | EduTrack</title><meta name="description" content="Per-college leave entitlement policies — annual or monthly accrual, carry forward and negative limits." /></svelte:head>
+<svelte:head><title>Leave policies | SVIT CAMPUS360</title><meta name="description" content="Per-college leave entitlement policies — annual or monthly accrual, carry forward and negative limits." /></svelte:head>
 
 <section class="page-heading">
 	<div>

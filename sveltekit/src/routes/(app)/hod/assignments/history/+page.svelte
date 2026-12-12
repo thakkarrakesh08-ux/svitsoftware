@@ -4,7 +4,7 @@
 	let { data }: PageProps = $props();
 </script>
 
-<svelte:head><title>Assignment history | EduTrack</title><meta name="description" content="Append-only assignment event history." /></svelte:head>
+<svelte:head><title>Assignment history | SVIT CAMPUS360</title><meta name="description" content="Append-only assignment event history." /></svelte:head>
 
 <section class="page-heading"><div><p class="eyebrow">ASSIGNMENTS</p><h1>Assignment history</h1><p>Append-only audit trail: creation, publication, acknowledgement, progress, submissions, reviews, reminders, extensions, escalations and cancellations.</p></div></section>
 

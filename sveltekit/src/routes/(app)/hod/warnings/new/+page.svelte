@@ -151,7 +151,7 @@
 </script>
 
 <svelte:head>
-	<title>Issue warning | EduTrack</title>
+	<title>Issue warning | SVIT CAMPUS360</title>
 </svelte:head>
 
 <section class="page-heading">

@@ -9,7 +9,7 @@
 </script>
 
 <svelte:head>
-	<title>Edit Faculty | EduTrack</title>
+	<title>Edit Faculty | SVIT CAMPUS360</title>
 </svelte:head>
 
 <a class="back-link" href="/admin/faculty">← Back to faculty</a>

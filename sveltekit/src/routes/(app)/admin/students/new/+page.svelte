@@ -7,7 +7,7 @@
 </script>
 
 <svelte:head>
-	<title>Add Student | EduTrack</title>
+	<title>Add Student | SVIT CAMPUS360</title>
 </svelte:head>
 
 <section class="page-heading">

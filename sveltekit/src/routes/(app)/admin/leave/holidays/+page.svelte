@@ -4,7 +4,7 @@
 	let { data, form }: PageProps = $props();
 </script>
 
-<svelte:head><title>University holidays & weekly offs | EduTrack</title><meta name="description" content="Manage holidays and weekly-off rules for your college." /></svelte:head>
+<svelte:head><title>University holidays & weekly offs | SVIT CAMPUS360</title><meta name="description" content="Manage holidays and weekly-off rules for your college." /></svelte:head>
 
 <section class="page-heading">
 	<div>

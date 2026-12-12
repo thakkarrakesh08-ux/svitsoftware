@@ -40,7 +40,7 @@
 </script>
 
 <svelte:head>
-	<title>Warning {warning.warning_number} | EduTrack</title>
+	<title>Warning {warning.warning_number} | SVIT CAMPUS360</title>
 </svelte:head>
 
 <section class="page-heading">

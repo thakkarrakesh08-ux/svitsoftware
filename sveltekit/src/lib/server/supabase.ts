@@ -34,3 +34,12 @@ export function createSupabaseServerClient(
 		}
 	});
 }
+
+/** Deletes every Supabase auth cookie (including chunked token cookies). */
+export function clearSupabaseAuthCookies(cookies: Cookies): void {
+	for (const { name } of cookies.getAll()) {
+		if (name.startsWith('sb-') && name.includes('-auth-token')) {
+			cookies.delete(name, { path: '/' });
+		}
+	}
+}

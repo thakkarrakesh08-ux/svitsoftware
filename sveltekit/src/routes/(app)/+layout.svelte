@@ -26,6 +26,7 @@ import {
 	UserRound
 } from '@lucide/svelte';
 	import { page } from '$app/state';
+	import NotificationBell from '../../lib/components/notifications/NotificationBell.svelte';
 	import type { LayoutProps } from './$types';
 
 	let { data, children }: LayoutProps = $props();
@@ -71,7 +72,7 @@ import {
 	}
 </script>
 
-<svelte:head><title>{data.university.name} | EduTrack</title></svelte:head>
+<svelte:head><title>{data.university.name} | SVIT CAMPUS360</title></svelte:head>
 
 <div class="app-shell">
 	{#if mobileNavOpen}
@@ -79,9 +80,9 @@ import {
 	{/if}
 
 	<aside class:mobile-open={mobileNavOpen} class="sidebar">
-		<a class="brand" href="/dashboard" aria-label="EduTrack dashboard">
+		<a class="brand" href="/dashboard" aria-label="SVIT CAMPUS360 dashboard">
 			<span class="brand-mark small"><Building2 size={20} /></span>
-			<span><strong>EduTrack</strong><small>UNIVERSITY ERP</small></span>
+			<span><strong>SVIT CAMPUS360</strong><small>UNIVERSITY ERP</small></span>
 		</a>
 
 		<div class="tenant-chip">
@@ -301,6 +302,148 @@ import {
 			</nav>
 		{/if}
 
+		<div class="nav-label">COMMUNICATION</div>
+		<nav aria-label="Notifications and messages">
+			<a
+				class:active={currentPath.startsWith('/notifications')}
+				href="/notifications"
+				onclick={() => (mobileNavOpen = false)}
+			>
+				<Mail size={18} strokeWidth={1.8} />
+				<span>Notifications</span>
+			</a>
+			<a
+				class:active={currentPath.startsWith('/messages')}
+				href="/messages"
+				onclick={() => (mobileNavOpen = false)}
+			>
+				<ClipboardList size={18} strokeWidth={1.8} />
+				<span>Messages</span>
+			</a>
+			<a
+				class:active={currentPath.startsWith(
+					(role === 'university_admin'
+						? '/admin'
+						: role === 'principal'
+							? '/principal'
+							: role === 'hod'
+								? '/hod'
+								: role === 'faculty'
+									? '/faculty'
+									: '/student') + '/announcements'
+				)}
+				href={(role === 'university_admin'
+					? '/admin'
+					: role === 'principal'
+						? '/principal'
+						: role === 'hod'
+							? '/hod'
+							: role === 'faculty'
+								? '/faculty'
+								: '/student') + '/announcements'}
+				onclick={() => (mobileNavOpen = false)}
+			>
+				<FileText size={18} strokeWidth={1.8} />
+				<span>Announcements</span>
+			</a>
+			{#if role === 'university_admin' || role === 'principal' || role === 'hod'}
+				<a
+					class:active={currentPath.startsWith(
+						(role === 'university_admin' ? '/admin' : role === 'principal' ? '/principal' : '/hod') +
+							'/notifications/reports'
+					)}
+					href={(role === 'university_admin' ? '/admin' : role === 'principal' ? '/principal' : '/hod') +
+						'/notifications/reports'}
+					onclick={() => (mobileNavOpen = false)}
+				>
+					<BarChart3 size={18} strokeWidth={1.8} />
+					<span>Comm. reports</span>
+				</a>
+			{/if}
+			{#if role === 'university_admin'}
+				<a
+					class:active={currentPath.startsWith('/admin/notifications/categories')}
+					href="/admin/notifications/categories"
+					onclick={() => (mobileNavOpen = false)}
+				>
+					<Layers3 size={18} strokeWidth={1.8} />
+					<span>Notif. categories</span>
+				</a>
+				<a
+					class:active={currentPath.startsWith('/admin/notifications/templates')}
+					href="/admin/notifications/templates"
+					onclick={() => (mobileNavOpen = false)}
+				>
+					<FileText size={18} strokeWidth={1.8} />
+					<span>Notif. templates</span>
+				</a>
+				<a
+					class:active={currentPath.startsWith('/admin/notifications/delivery')}
+					href="/admin/notifications/delivery"
+					onclick={() => (mobileNavOpen = false)}
+				>
+					<Activity size={18} strokeWidth={1.8} />
+					<span>Delivery monitor</span>
+				</a>
+			{/if}
+		</nav>
+
+		<div class="nav-label">ACADEMIC CALENDAR</div>
+		<nav aria-label="Academic calendar">
+			<a
+				class:active={currentPath.startsWith(
+					(role === 'university_admin'
+						? '/admin'
+						: role === 'principal'
+							? '/principal'
+							: role === 'hod'
+								? '/hod'
+								: role === 'faculty'
+									? '/faculty'
+									: '/student') + '/academic-calendar'
+				)}
+				href={(role === 'university_admin'
+					? '/admin'
+					: role === 'principal'
+						? '/principal'
+						: role === 'hod'
+							? '/hod'
+							: role === 'faculty'
+								? '/faculty'
+								: '/student') + '/academic-calendar'}
+				onclick={() => (mobileNavOpen = false)}
+			>
+				<CalendarDays size={18} strokeWidth={1.8} />
+				<span>Calendar</span>
+			</a>
+			<a
+				class:active={currentPath.startsWith(
+					(role === 'university_admin'
+						? '/admin'
+						: role === 'principal'
+							? '/principal'
+							: role === 'hod'
+								? '/hod'
+								: role === 'faculty'
+									? '/faculty'
+									: '/student') + '/reminders'
+				)}
+				href={(role === 'university_admin'
+					? '/admin'
+					: role === 'principal'
+						? '/principal'
+						: role === 'hod'
+							? '/hod'
+							: role === 'faculty'
+								? '/faculty'
+								: '/student') + '/reminders'}
+				onclick={() => (mobileNavOpen = false)}
+			>
+				<Mail size={18} strokeWidth={1.8} />
+				<span>Reminders</span>
+			</a>
+		</nav>
+
 		<div class="sidebar-bottom">
 			<div class="security-note">
 				<ShieldCheck size={18} />
@@ -332,6 +475,7 @@ import {
 			</button>
 			<div class="breadcrumb"><span>Workspace</span><span class="crumb-separator">/</span><strong>{currentPath === '/dashboard' ? 'Dashboard' : currentPath.split('/')[1]?.replaceAll('-', ' ')}</strong></div>
 			<div class="topbar-actions">
+				<NotificationBell />
 				<span class="secure-indicator"><ShieldCheck size={16} /> Secure session</span>
 				<span class="top-avatar">{initials(data.profile.full_name)}</span>
 			</div>

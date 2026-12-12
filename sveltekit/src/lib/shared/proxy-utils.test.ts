@@ -113,12 +113,12 @@ describe('form validation mirrors SQL rules', () => {
 
 	it('requires a faculty and a >=5 char reason', () => {
 		expect(validateAllocationForm({ ...base, proxyFacultyId: '' })).toMatch(/proxy faculty/);
-		expect(validateAllocationForm({ ...base, allocationReason: 'cover' })).toMatch(/Allocation reason/);
+		expect(validateAllocationForm({ ...base, allocationReason: 'four' })).toMatch(/Allocation reason/);
 	});
 
 	it('override requires its own reason', () => {
 		expect(
-			validateAllocationForm({ ...base, overrideType: 'Cross Department', overrideReason: 'short' })
+			validateAllocationForm({ ...base, overrideType: 'Cross Department', overrideReason: 'weak' })
 		).toMatch(/override reason/);
 		expect(
 			validateAllocationForm({ ...base, overrideType: 'Cross Department', overrideReason: 'No one else is free' })

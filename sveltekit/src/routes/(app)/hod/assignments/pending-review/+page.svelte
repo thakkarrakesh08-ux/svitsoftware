@@ -4,7 +4,7 @@
 	let { data, form }: PageProps = $props();
 </script>
 
-<svelte:head><title>Pending review | EduTrack</title><meta name="description" content="Assignments in Submitted, Late Submitted, Resubmitted or Under Review states." /></svelte:head>
+<svelte:head><title>Pending review | SVIT CAMPUS360</title><meta name="description" content="Assignments in Submitted, Late Submitted, Resubmitted or Under Review states." /></svelte:head>
 
 <section class="page-heading">
 	<div><p class="eyebrow">FACULTY WORK MONITORING</p><h1>Pending review</h1><p>Assignments in Submitted, Late Submitted, Resubmitted or Under Review states.</p></div>

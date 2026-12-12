@@ -2,7 +2,7 @@
 	import { ShieldAlert } from '@lucide/svelte';
 </script>
 
-<svelte:head><title>Access unavailable | EduTrack</title></svelte:head>
+<svelte:head><title>Access unavailable | SVIT CAMPUS360</title></svelte:head>
 
 <main class="auth-page">
 	<section class="auth-card">

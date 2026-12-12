@@ -8,7 +8,7 @@
 	const pending = $derived(data.rows.filter((r: any) => r.status === 'pending').slice(0, 10));
 </script>
 
-<svelte:head><title>Department leave | EduTrack</title><meta name="description" content="Department leave dashboard for HOD approval queue and staffing overview." /></svelte:head>
+<svelte:head><title>Department leave | SVIT CAMPUS360</title><meta name="description" content="Department leave dashboard for HOD approval queue and staffing overview." /></svelte:head>
 
 <section class="page-heading">
 	<div>

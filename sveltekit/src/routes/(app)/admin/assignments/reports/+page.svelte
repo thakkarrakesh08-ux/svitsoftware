@@ -5,7 +5,7 @@
 	const qs = $derived(new URLSearchParams({ report: data.report, collegeId: data.filters.collegeId ?? '', departmentId: data.filters.departmentId ?? '', status: data.filters.status ?? 'all', from: data.filters.from ?? '', to: data.filters.to ?? '' }).toString());
 </script>
 
-<svelte:head><title>Assignment reports | EduTrack</title><meta name="description" content="University-wide assignment registers and completion reports with CSV, Excel, PDF and print exports." /></svelte:head>
+<svelte:head><title>Assignment reports | SVIT CAMPUS360</title><meta name="description" content="University-wide assignment registers and completion reports with CSV, Excel, PDF and print exports." /></svelte:head>
 
 <section class="page-heading">
 	<div><p class="eyebrow">UNIVERSITY ADMIN</p><h1>Assignment reports</h1><p>Live reports from actual assignment records, scoped to this university. Completion = approved ÷ eligible recipients (excluding cancelled), with overdue derived from due timestamps server-side.</p></div>

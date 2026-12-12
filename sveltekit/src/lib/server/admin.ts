@@ -3,6 +3,7 @@ import type { RequestEvent } from '@sveltejs/kit';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 import { createSupabaseServerClient } from './supabase';
+import { describeAuthError, isUnauthenticatedAuthError } from './auth-session';
 
 export const ROLE_COOKIE = 'edutrack-role-assignment';
 
@@ -93,13 +94,10 @@ const universityChoicesSchema = z.array(
 	})
 );
 
-export function isMissingAuthSession(authError: { name?: string } | null) {
-	return authError?.name === 'AuthSessionMissingError';
-}
-
 export async function loadPortalContext(event: RequestEvent): Promise<PortalContext> {
 	const auth = await event.locals.supabase.auth.getUser();
-	if (auth.error && !isMissingAuthSession(auth.error)) {
+	if (auth.error && !isUnauthenticatedAuthError(auth.error)) {
+		console.error(`Unable to verify Supabase session: ${describeAuthError(auth.error)}`);
 		error(503, 'Unable to verify the Supabase session.');
 	}
 	if (!auth.data.user) {

@@ -51,7 +51,7 @@
 </script>
 
 <svelte:head>
-	<title>Warning escalation rules | EduTrack</title>
+	<title>Warning escalation rules | SVIT CAMPUS360</title>
 </svelte:head>
 
 <section class="page-heading">

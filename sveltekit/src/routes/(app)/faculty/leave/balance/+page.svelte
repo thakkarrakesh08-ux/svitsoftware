@@ -5,7 +5,7 @@
 	const creditTypes = ['Opening Balance', 'Monthly Credit', 'Annual Credit', 'Leave Cancelled', 'Manual Credit', 'Carry Forward'];
 </script>
 
-<svelte:head><title>My leave balance | EduTrack</title><meta name="description" content="Leave balance accounts and immutable ledger transactions." /></svelte:head>
+<svelte:head><title>My leave balance | SVIT CAMPUS360</title><meta name="description" content="Leave balance accounts and immutable ledger transactions." /></svelte:head>
 
 <a class="back-link" href="/faculty/leave"><ArrowLeft size={15} /> My leave dashboard</a>
 

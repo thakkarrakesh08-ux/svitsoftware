@@ -5,7 +5,7 @@
 	let { data }: PageProps = $props();
 </script>
 
-<svelte:head><title>College assignments | EduTrack</title><meta name="description" content="College-wide assignment monitoring by department, HOD and faculty." /></svelte:head>
+<svelte:head><title>College assignments | SVIT CAMPUS360</title><meta name="description" content="College-wide assignment monitoring by department, HOD and faculty." /></svelte:head>
 
 <section class="page-heading">
 	<div><p class="eyebrow">PRINCIPAL</p><h1>College assignments</h1><p>Department, HOD and faculty completion across your college only. Overdue is calculated server-side from due dates.</p></div>

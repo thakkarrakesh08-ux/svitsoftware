@@ -8,7 +8,7 @@ let successMessage = $derived(page.url.searchParams.get('success'));
 </script>
 
 <svelte:head>
-	<title>Add Faculty | EduTrack</title>
+	<title>Add Faculty | SVIT CAMPUS360</title>
 </svelte:head>
 
 <section class="page-heading">

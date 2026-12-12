@@ -28,7 +28,7 @@
 	const latestReview = $derived(myReviews[0] ?? null);
 </script>
 
-<svelte:head><title>{assignment.title} | EduTrack</title><meta name="description" content="Your assignment workspace: acknowledge, update progress, upload documents and submit work." /></svelte:head>
+<svelte:head><title>{assignment.title} | SVIT CAMPUS360</title><meta name="description" content="Your assignment workspace: acknowledge, update progress, upload documents and submit work." /></svelte:head>
 
 <a class="back-link" href="/faculty/assignments"><ArrowLeft size={15} /> My assignments</a>
 

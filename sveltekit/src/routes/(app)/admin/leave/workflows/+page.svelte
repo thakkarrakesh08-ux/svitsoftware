@@ -24,7 +24,7 @@
 			.join(' · ');
 </script>
 
-<svelte:head><title>Leave approval workflows | EduTrack</title><meta name="description" content="Configurable multi-step leave approval workflows per college, department and leave type." /></svelte:head>
+<svelte:head><title>Leave approval workflows | SVIT CAMPUS360</title><meta name="description" content="Configurable multi-step leave approval workflows per college, department and leave type." /></svelte:head>
 
 <section class="page-heading">
 	<div>

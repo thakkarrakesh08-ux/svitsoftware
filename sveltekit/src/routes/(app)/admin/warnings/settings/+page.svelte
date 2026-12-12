@@ -19,7 +19,7 @@
 </script>
 
 <svelte:head>
-	<title>Warning settings | EduTrack</title>
+	<title>Warning settings | SVIT CAMPUS360</title>
 </svelte:head>
 
 <section class="page-heading">

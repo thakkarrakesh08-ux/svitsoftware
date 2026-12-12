@@ -1,4 +1,3 @@
-import { loadLessonPlanContext } from '#lib/server/lesson-plans';
 import { lessonPlanContext, listLessonPlans, loadLessonPlanOptions } from '#lib/server/lesson-plans';
 import { redirect } from '@sveltejs/kit';
 

@@ -3,35 +3,37 @@
   import { goto } from '$app/navigation';
   import { enhance } from '$app/forms';
 
-  export let data: {
-    deliveries: Array<{
-      timetableEntry: {
-        id: string;
-        subject: { subject_name: string; subject_code: string } | null;
-        division: { division_name: string; division_code: string } | null;
-        working_day: { day_name: string; day_code: string } | null;
-        time_slot: { slot_name: string; start_time: string; end_time: string } | null;
-        room: { room_name: string; room_code: string } | null;
-      };
-      session: {
-        id: string;
-        unit: { unit_number: number; unit_title: string } | null;
-        topic: { topic_title: string; subtopic: string } | null;
-        lesson_plan: { id: string; title: string; status: string } | null;
-      } | null;
-      delivery: {
-        id: string;
-        delivery_status: string;
-        verified_at: string | null;
-      } | null;
-      canRecord: boolean;
-      canEdit: boolean;
-    }>;
-    teachingMethods: Array<{ id: string; method_name: string }>;
-    teachingAids: Array<{ id: string; aid_name: string }>;
-    today: string;
-    facultyId: string;
-  };
+  let { data }: {
+    data: {
+      deliveries: Array<{
+        timetableEntry: {
+          id: string;
+          subject: { subject_name: string; subject_code: string } | null;
+          division: { division_name: string; division_code: string } | null;
+          working_day: { day_name: string; day_code: string } | null;
+          time_slot: { slot_name: string; start_time: string; end_time: string } | null;
+          room: { room_name: string; room_code: string } | null;
+        };
+        session: {
+          id: string;
+          unit: { unit_number: number; unit_title: string } | null;
+          topic: { topic_title: string; subtopic: string } | null;
+          lesson_plan: { id: string; title: string; status: string } | null;
+        } | null;
+        delivery: {
+          id: string;
+          delivery_status: string;
+          verified_at: string | null;
+        } | null;
+        canRecord: boolean;
+        canEdit: boolean;
+      }>;
+      teachingMethods: Array<{ id: string; method_name: string }>;
+      teachingAids: Array<{ id: string; aid_name: string }>;
+      today: string;
+      facultyId: string;
+    };
+  } = $props();
 
   // State for delivery modals
   let activeDeliveryModal: string | null = null;
@@ -227,9 +229,8 @@
                 </td>
                 <td class="px-4 py-4">
                   {#if entry.delivery}
-                    {#let badge = getDeliveryStatusBadge(entry.delivery.delivery_status)}
-                      <span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full {badge.class}">{badge.label}</span>
-                    {/let}
+                    {@const badge = getDeliveryStatusBadge(entry.delivery.delivery_status)}
+                    <span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full {badge.class}">{badge.label}</span>
                     {#if entry.delivery.verified_at}
                       <span class="ml-2 inline-flex items-center text-green-600 text-xs">
                         <svg class="w-3 h-3 mr-1" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg>
@@ -237,9 +238,8 @@
                       </span>
                     {/if}
                   {:else if entry.session}
-                    {#let badge = getSessionStatusBadge(entry.session.lesson_plan?.status || 'SCHEDULED')}
-                      <span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full {badge.class}">{badge.label}</span>
-                    {/let}
+                    {@const badge = getSessionStatusBadge(entry.session.lesson_plan?.status || 'SCHEDULED')}
+                    <span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full {badge.class}">{badge.label}</span>
                   {:else}
                     <span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full bg-gray-100 text-gray-600">No Session</span>
                   {/if}

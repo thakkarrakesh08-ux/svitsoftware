@@ -9,7 +9,7 @@
 </script>
 
 <svelte:head>
-	<title>My warnings | EduTrack</title>
+	<title>My warnings | SVIT CAMPUS360</title>
 </svelte:head>
 
 <section class="page-heading">

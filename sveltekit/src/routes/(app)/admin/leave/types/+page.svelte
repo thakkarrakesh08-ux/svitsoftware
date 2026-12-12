@@ -10,7 +10,7 @@
 	}
 </script>
 
-<svelte:head><title>Leave types | EduTrack</title><meta name="description" content="Dynamic leave types per college — paid/unpaid, approval, document and limit rules." /></svelte:head>
+<svelte:head><title>Leave types | SVIT CAMPUS360</title><meta name="description" content="Dynamic leave types per college — paid/unpaid, approval, document and limit rules." /></svelte:head>
 
 <section class="page-heading">
 	<div>

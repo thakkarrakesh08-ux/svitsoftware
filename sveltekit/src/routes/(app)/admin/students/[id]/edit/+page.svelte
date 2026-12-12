@@ -7,7 +7,7 @@
 </script>
 
 <svelte:head>
-	<title>Edit Student | EduTrack</title>
+	<title>Edit Student | SVIT CAMPUS360</title>
 </svelte:head>
 
 <a class="back-link" href={`/admin/students/${data.student.id}`}>← Back to profile</a>

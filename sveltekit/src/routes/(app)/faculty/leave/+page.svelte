@@ -7,7 +7,7 @@
 	const stats = $derived(summarizeLeaveStats(data.rows, new Date().toISOString().slice(0, 10)));
 </script>
 
-<svelte:head><title>My leave | EduTrack</title><meta name="description" content="Your leave applications, balances and quick actions." /></svelte:head>
+<svelte:head><title>My leave | SVIT CAMPUS360</title><meta name="description" content="Your leave applications, balances and quick actions." /></svelte:head>
 
 <section class="page-heading">
 	<div>

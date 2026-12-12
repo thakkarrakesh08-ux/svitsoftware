@@ -23,7 +23,7 @@ export const uuidArray = z.array(z.string().uuid()).default([]);
 export const textArray = z.array(z.string().trim().min(1)).default([]);
 
 // JSON
-export const jsonSchema = z.record(z.unknown()).default({});
+export const jsonSchema = z.record(z.string(), z.unknown()).default(() => ({}));
 
 // ============================================
 // Lesson Plan Template Schemas
@@ -42,19 +42,10 @@ export const lessonPlanTemplateConfigSchema = z.object({
     max_topics_per_unit: z.number().int().positive().default(20),
     allow_subtopics: z.boolean().default(true),
   }).default({ required: true, max_topics_per_unit: 20, allow_subtopics: true }),
-  teaching_methods: z.array(z.object({
-    id: z.string(),
-    name: z.string(),
-  })).default([]),
-  teaching_aids: z.array(z.object({
-    id: z.string(),
-    name: z.string(),
-  })).default([]),
+  teaching_methods: z.array(z.object({ id: z.string(), name: z.string() })).default([]),
+  teaching_aids: z.array(z.object({ id: z.string(), name: z.string() })).default([]),
   learning_outcomes_required: z.boolean().default(true),
-  assessment_methods: z.array(z.object({
-    id: z.string(),
-    name: z.string(),
-  })).default([]),
+  assessment_methods: z.array(z.object({ id: z.string(), name: z.string() })).default([]),
   lecture_duration_minutes: z.number().int().positive().default(50),
   planned_lecture_count: z.number().int().positive().default(45),
   review_workflow: z.object({
@@ -68,8 +59,8 @@ export const lessonPlanTemplateConfigSchema = z.object({
   submission_deadline_days_before_start: z.number().int().nonnegative().default(7),
   academic_coverage_settings: z.object({
     calculation_method: z.enum(['topic_weight', 'lecture_count', 'hour_count']).default('topic_weight'),
-    partial_credit_rules: z.record(z.number()).default({ PARTIALLY_COMPLETED: 0.5 }),
-  }).default({ calculation_method: 'topic_weight', partial_credit_rules: { PARTIALLY_COMPLETED: 0.5 } }),
+    partial_credit_rules: z.record(z.string(), z.number()).default({ PARTIALLY_COMPLETED: 0.5 }),
+  }),
 });
 
 export const lessonPlanTemplateSchema = z.object({
@@ -81,7 +72,7 @@ export const lessonPlanTemplateSchema = z.object({
   template_name: requiredText(200),
   template_code: z.string().trim().min(1).max(50).regex(/^[A-Z][A-Z0-9._-]*$/, 'Invalid template code format'),
   description: optionalText(1000),
-  configuration_json: lessonPlanTemplateConfigSchema.default({}),
+  configuration_json: lessonPlanTemplateConfigSchema,
   is_default: z.boolean().default(false),
   is_active: z.boolean().default(true),
 });
@@ -368,7 +359,7 @@ export const coverageCalculationMethodEnum = z.enum(['topic_weight', 'lecture_co
 
 export const coverageSettingsSchema = z.object({
   calculation_method: coverageCalculationMethodEnum.default('topic_weight'),
-  partial_credit_rules: z.record(z.number()).default({ PARTIALLY_COMPLETED: 0.5 }),
+  partial_credit_rules: z.record(z.string(), z.number()),
   include_verified_only: z.boolean().default(true),
 });
 

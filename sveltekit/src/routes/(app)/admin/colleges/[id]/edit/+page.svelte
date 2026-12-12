@@ -9,7 +9,7 @@
 	let successMessage = $derived(page.url.searchParams.get('success'));
 </script>
 
-<svelte:head><title>Edit {data.college.college_name} | EduTrack</title></svelte:head>
+<svelte:head><title>Edit {data.college.college_name} | SVIT CAMPUS360</title></svelte:head>
 
 <section class="page-heading">
 	<div><p class="eyebrow">COLLEGE MANAGEMENT</p><h1>Edit college</h1><p>Update {data.college.college_name} and its institution-specific configuration.</p></div>

@@ -17,7 +17,7 @@
 	}
 </script>
 
-<svelte:head><title>Department availability | EduTrack</title><meta name="description" content="Who is on leave in your department for a chosen date range." /></svelte:head>
+<svelte:head><title>Department availability | SVIT CAMPUS360</title><meta name="description" content="Who is on leave in your department for a chosen date range." /></svelte:head>
 
 <section class="page-heading">
 	<div>

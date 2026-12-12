@@ -26,7 +26,7 @@
 </script>
 
 <svelte:head>
-	<title>Attendance | EduTrack</title>
+	<title>Attendance | SVIT CAMPUS360</title>
 	<meta name="description" content="Attendance sessions, reports and correction reviews." />
 </svelte:head>
 

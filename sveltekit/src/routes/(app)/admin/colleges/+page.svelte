@@ -46,7 +46,7 @@
 </script>
 
 <svelte:head>
-	<title>Colleges | EduTrack</title>
+	<title>Colleges | SVIT CAMPUS360</title>
 	<meta name="description" content="Manage colleges within the current university." />
 </svelte:head>
 

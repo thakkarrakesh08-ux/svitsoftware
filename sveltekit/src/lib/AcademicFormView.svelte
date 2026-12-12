@@ -28,7 +28,7 @@
 	const successMessage = $derived(data.success ?? undefined);
 </script>
 
-<svelte:head><title>{data.mode === 'create' ? `Add ${meta.singular.toLowerCase()}` : `Edit ${meta.singular.toLowerCase()}`} | EduTrack</title></svelte:head>
+<svelte:head><title>{data.mode === 'create' ? `Add ${meta.singular.toLowerCase()}` : `Edit ${meta.singular.toLowerCase()}`} | SVIT CAMPUS360</title></svelte:head>
 
 <div class="page-heading">
 	<div>

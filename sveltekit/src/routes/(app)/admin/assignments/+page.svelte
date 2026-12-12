@@ -25,7 +25,7 @@
 </script>
 
 <svelte:head>
-	<title>Assignments | EduTrack</title>
+	<title>Assignments | SVIT CAMPUS360</title>
 	<meta name="description" content="Class assignments issued by faculty." />
 </svelte:head>
 

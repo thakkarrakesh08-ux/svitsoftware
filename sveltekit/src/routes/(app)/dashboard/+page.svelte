@@ -39,7 +39,7 @@
 </script>
 
 <svelte:head>
-	<title>Dashboard | EduTrack</title>
+	<title>Dashboard | SVIT CAMPUS360</title>
 	<meta name="description" content="Live university overview and college management." />
 </svelte:head>
 

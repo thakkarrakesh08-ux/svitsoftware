@@ -32,7 +32,7 @@
 </script>
 
 <svelte:head>
-	<title>{title} | EduTrack</title>
+	<title>{title} | SVIT CAMPUS360</title>
 </svelte:head>
 
 <section class="page-heading">

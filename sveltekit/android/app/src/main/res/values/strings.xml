@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">EduTrack ERP</string>
+    <string name="title_activity_main">EduTrack ERP</string>
+    <string name="package_name">com.university.erp</string>
+    <string name="custom_url_scheme">com.university.erp</string>
+</resources>

@@ -27,7 +27,7 @@
 	}
 </script>
 
-<svelte:head><title>Leave calendar | EduTrack</title><meta name="description" content="Monthly leave calendar with holidays and tentative pending leave." /></svelte:head>
+<svelte:head><title>Leave calendar | SVIT CAMPUS360</title><meta name="description" content="Monthly leave calendar with holidays and tentative pending leave." /></svelte:head>
 
 <a class="back-link" href="/principal/leave"><ArrowLeft size={15} /> My leave dashboard</a>
 

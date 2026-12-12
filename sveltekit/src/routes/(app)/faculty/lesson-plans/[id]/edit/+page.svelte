@@ -3,14 +3,16 @@
   import { goto } from '$app/navigation';
   import { enhance } from '$app/forms';
 
-  export let data: {
-    plan: any;
-    options: any;
-    teachingMethods: any[];
-    teachingAids: any[];
-    courseOutcomes: any[];
-    userRole: string;
-  };
+  let { data }: {
+    data: {
+      plan: any;
+      options: any;
+      teachingMethods: any[];
+      teachingAids: any[];
+      courseOutcomes: any[];
+      userRole: string;
+    };
+  } = $props();
 
   // Form state
   let activeTab = $state('details');

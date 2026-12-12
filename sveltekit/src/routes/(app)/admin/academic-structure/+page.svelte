@@ -7,7 +7,7 @@
 	let { data }: PageProps = $props();
 </script>
 
-<svelte:head><title>Academic structure | EduTrack</title></svelte:head>
+<svelte:head><title>Academic structure | SVIT CAMPUS360</title></svelte:head>
 
 <section class="page-heading">
 	<div>

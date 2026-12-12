@@ -57,7 +57,7 @@
 </script>
 
 <svelte:head>
-	<title>{student.full_name} | EduTrack</title>
+	<title>{student.full_name} | SVIT CAMPUS360</title>
 </svelte:head>
 
 <a class="back-link" href="/admin/students">← Back to students</a>

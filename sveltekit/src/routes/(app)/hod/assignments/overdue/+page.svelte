@@ -4,7 +4,7 @@
 	let { data, form }: PageProps = $props();
 </script>
 
-<svelte:head><title>Overdue assignments | EduTrack</title><meta name="description" content="Open recipient assignments past their due date (or revision deadline), calculated server-side." /></svelte:head>
+<svelte:head><title>Overdue assignments | SVIT CAMPUS360</title><meta name="description" content="Open recipient assignments past their due date (or revision deadline), calculated server-side." /></svelte:head>
 
 <section class="page-heading">
 	<div><p class="eyebrow">FACULTY WORK MONITORING</p><h1>Overdue assignments</h1><p>Open recipient assignments past their due date (or revision deadline), calculated server-side.</p></div>

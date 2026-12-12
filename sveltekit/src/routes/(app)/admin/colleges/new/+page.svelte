@@ -6,7 +6,7 @@
 	let { data, form }: PageProps = $props();
 </script>
 
-<svelte:head><title>Add college | EduTrack</title></svelte:head>
+<svelte:head><title>Add college | SVIT CAMPUS360</title></svelte:head>
 
 <div class="page-heading">
 	<div>

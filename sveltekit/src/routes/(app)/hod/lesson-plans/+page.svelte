@@ -2,43 +2,45 @@
   import { page } from '$app/stores';
   import { goto } from '$app/navigation';
 
-  export let data: {
-    plans: {
-      rows: Array<{
-        id: string;
-        lesson_plan_number: string;
-        title: string;
-        subject_name_snapshot: string;
-        subject_code_snapshot: string;
-        branch: { branch_name: string; branch_code: string } | null;
-        semester: { semester_name: string; semester_number: number } | null;
-        division: { division_name: string; division_code: string } | null;
-        academic_year: { year_name: string } | null;
-        faculty: { full_name: string; employee_code: string } | null;
-        status: string;
-        total_units: number;
-        total_topics: number;
-        planned_lectures: number;
-        created_at: string;
-        submitted_at: string | null;
-        reviewed_at: string | null;
-        approved_at: string | null;
-      }>;
-      filters: {
+  let { data }: {
+    data: {
+      plans: {
+        rows: Array<{
+          id: string;
+          lesson_plan_number: string;
+          title: string;
+          subject_name_snapshot: string;
+          subject_code_snapshot: string;
+          branch: { branch_name: string; branch_code: string } | null;
+          semester: { semester_name: string; semester_number: number } | null;
+          division: { division_name: string; division_code: string } | null;
+          academic_year: { year_name: string } | null;
+          faculty: { full_name: string; employee_code: string } | null;
+          status: string;
+          total_units: number;
+          total_topics: number;
+          planned_lectures: number;
+          created_at: string;
+          submitted_at: string | null;
+          reviewed_at: string | null;
+          approved_at: string | null;
+        }>;
+        filters: {
+          page: number;
+          pageSize: number;
+          q: string;
+          status: string;
+        };
+        totalRows: number;
         page: number;
         pageSize: number;
-        q: string;
-        status: string;
+        totalPages: number;
       };
-      totalRows: number;
-      page: number;
-      pageSize: number;
-      totalPages: number;
+      options: any;
+      userRole: string;
+      isPending: boolean;
     };
-    options: any;
-    userRole: string;
-    isPending: boolean;
-  };
+  } = $props();
 
   let searchQuery = $derived(data.plans.filters.q);
   let statusFilter = $derived(data.plans.filters.status);
@@ -147,7 +149,7 @@
           />
         </div>
       </div>
-      {!data.isPending && (
+      {#if !data.isPending}
         <div>
           <label for="status" class="block text-sm font-medium text-gray-700 mb-1">Status</label>
           <select
@@ -167,7 +169,7 @@
             <option value="ARCHIVED">Archived</option>
           </select>
         </div>
-      )}
+      {/if}
       <div class="flex items-end">
         <button on:click={handleSearch} class="w-full px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors font-medium">
           Apply Filters
@@ -217,9 +219,7 @@
                 <td class="px-4 py-4 text-sm text-gray-900">{row.total_units} / {row.total_topics}</td>
                 <td class="px-4 py-4 text-sm text-gray-900">{row.planned_lectures}</td>
                 <td class="px-4 py-4">
-                  {#let badge = getStatusBadge(row.status)}
-                    <span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full {badge.class}">{badge.label}</span>
-                  {/let}
+                  <span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full {getStatusBadge(row.status).class}">{getStatusBadge(row.status).label}</span>
                 </td>
                 <td class="px-4 py-4 text-sm text-gray-500">{formatDate(row.submitted_at)}</td>
                 <td class="px-4 py-4 text-right">

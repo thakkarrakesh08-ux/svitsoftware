@@ -11,7 +11,7 @@
 </script>
 
 <svelte:head>
-	<title>Edit warning {warning.warning_number} | EduTrack</title>
+	<title>Edit warning {warning.warning_number} | SVIT CAMPUS360</title>
 </svelte:head>
 
 <section class="page-heading">

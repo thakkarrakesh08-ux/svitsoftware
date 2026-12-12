@@ -11,7 +11,7 @@
 	] as const;
 </script>
 
-<svelte:head><title>Leave {app.leave_application_number} | EduTrack</title><meta name="description" content="Leave application details, approvals, documents and audit history." /></svelte:head>
+<svelte:head><title>Leave {app.leave_application_number} | SVIT CAMPUS360</title><meta name="description" content="Leave application details, approvals, documents and audit history." /></svelte:head>
 
 <LeaveDetailView {data} basePath="/faculty/leave" backLabel="Back to my leave" {form} firstHalfLabel={data.settingsLabels.firstHalf} secondHalfLabel={data.settingsLabels.secondHalf} />
 

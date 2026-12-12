@@ -26,7 +26,7 @@
 </script>
 
 <svelte:head>
-	<title>Proxy | EduTrack</title>
+	<title>Proxy | SVIT CAMPUS360</title>
 	<meta name="description" content="Substitute faculty (proxy) allocations for lectures." />
 </svelte:head>
 

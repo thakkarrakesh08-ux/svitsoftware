@@ -9,7 +9,7 @@
 </script>
 
 <svelte:head>
-	<title>Settings | EduTrack</title>
+	<title>Settings | SVIT CAMPUS360</title>
 	<meta name="description" content="University and attendance settings." />
 </svelte:head>
 

@@ -1,7 +1,7 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import { z } from 'zod';
 import type { Actions, PageServerLoad } from './$types';
-import { isMissingAuthSession } from '../../lib/server/admin';
+import { describeAuthError, isUnauthenticatedAuthError } from '../../lib/server/auth-session';
 
 const passwordSchema = z
 	.object({
@@ -15,7 +15,8 @@ const passwordSchema = z
 
 export const load: PageServerLoad = async ({ locals }) => {
 	const { data, error: authError } = await locals.supabase.auth.getUser();
-	if (authError && !isMissingAuthSession(authError)) {
+	if (authError && !isUnauthenticatedAuthError(authError)) {
+		console.error(`Unable to verify Supabase session: ${describeAuthError(authError)}`);
 		error(503, 'Unable to verify the Supabase session.');
 	}
 	if (!data.user) redirect(303, '/forgot-password');

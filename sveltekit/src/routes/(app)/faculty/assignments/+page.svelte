@@ -13,7 +13,7 @@
 	};
 </script>
 
-<svelte:head><title>My assignments | EduTrack</title><meta name="description" content="Assignments assigned to you, with acknowledgement, progress and submission tracking." /></svelte:head>
+<svelte:head><title>My assignments | SVIT CAMPUS360</title><meta name="description" content="Assignments assigned to you, with acknowledgement, progress and submission tracking." /></svelte:head>
 
 <section class="page-heading"><div><p class="eyebrow">MY WORK</p><h1>My assignments</h1><p>Only assignments assigned to you are shown here. Other faculty members' work is never visible.</p></div></section>
 

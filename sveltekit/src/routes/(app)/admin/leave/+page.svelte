@@ -22,7 +22,7 @@
 	const byType = $derived(aggregate('leave_type_name'));
 </script>
 
-<svelte:head><title>Faculty leave management | EduTrack</title><meta name="description" content="University-wide faculty leave dashboard, balances, delegations and adjustment approvals." /></svelte:head>
+<svelte:head><title>Faculty leave management | SVIT CAMPUS360</title><meta name="description" content="University-wide faculty leave dashboard, balances, delegations and adjustment approvals." /></svelte:head>
 
 <section class="page-heading">
 	<div>

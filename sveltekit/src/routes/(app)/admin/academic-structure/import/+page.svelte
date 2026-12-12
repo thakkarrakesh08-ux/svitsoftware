@@ -50,7 +50,7 @@
 	}
 </script>
 
-<svelte:head><title>Bulk import | EduTrack</title></svelte:head>
+<svelte:head><title>Bulk import | SVIT CAMPUS360</title></svelte:head>
 
 <div class="page-heading">
 	<div>
