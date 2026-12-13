@@ -332,7 +332,7 @@
               px-4 py-3 text-sm font-medium border-b-2 transition-colors
               ${activeTab === 'details' ? 'border-primary-600 text-primary-600' : 'border-transparent text-gray-500 hover:text-gray-700'}
             `}
-            on:click={() => activeTab = 'details'}
+            onclick={() => activeTab = 'details'}
           >
             Basic Details
           </button>
@@ -343,7 +343,7 @@
               px-4 py-3 text-sm font-medium border-b-2 transition-colors
               ${activeTab === 'units' ? 'border-primary-600 text-primary-600' : 'border-transparent text-gray-500 hover:text-gray-700'}
             `}
-            on:click={() => activeTab = 'units'}
+            onclick={() => activeTab = 'units'}
           >
             Units ({data.plan.units.length})
           </button>
@@ -354,7 +354,7 @@
               px-4 py-3 text-sm font-medium border-b-2 transition-colors
               ${activeTab === 'topics' ? 'border-primary-600 text-primary-600' : 'border-transparent text-gray-500 hover:text-gray-700'}
             `}
-            on:click={() => activeTab = 'topics'}
+            onclick={() => activeTab = 'topics'}
           >
             Topics ({data.plan.topics.length})
           </button>
@@ -365,7 +365,7 @@
               px-4 py-3 text-sm font-medium border-b-2 transition-colors
               ${activeTab === 'sessions' ? 'border-primary-600 text-primary-600' : 'border-transparent text-gray-500 hover:text-gray-700'}
             `}
-            on:click={() => activeTab = 'sessions'}
+            onclick={() => activeTab = 'sessions'}
           >
             Timetable Sessions ({data.plan.sessions.length})
           </button>
@@ -417,7 +417,7 @@
         <div class="space-y-4">
           <div class="flex justify-between items-center">
             <h3 class="text-lg font-semibold">Units</h3>
-            <button on:click={() => openUnitModal()} class="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700">Add Unit</button>
+            <button onclick={() => openUnitModal()} class="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700">Add Unit</button>
           </div>
           {#if data.plan.units.length === 0}
             <div class="text-center py-12 text-gray-500">No units yet. Click "Add Unit" to create one.</div>
@@ -447,8 +447,8 @@
                       <td class="px-4 py-3 text-sm">{unit.unit_weightage}%</td>
                       <td class="px-4 py-3 text-sm text-gray-500">{formatDateOnly(unit.planned_start_date)} - {formatDateOnly(unit.planned_end_date)}</td>
                       <td class="px-4 py-3 text-right">
-                        <button on:click={() => openUnitModal(unit)} class="text-primary-600 hover:text-primary-800 text-sm mr-2">Edit</button>
-                        <button on:click={() => deleteUnit(unit.id)} class="text-red-600 hover:text-red-800 text-sm">Delete</button>
+                        <button onclick={() => openUnitModal(unit)} class="text-primary-600 hover:text-primary-800 text-sm mr-2">Edit</button>
+                        <button onclick={() => deleteUnit(unit.id)} class="text-red-600 hover:text-red-800 text-sm">Delete</button>
                       </td>
                     </tr>
                   {/each}
@@ -462,7 +462,7 @@
         <div class="space-y-4">
           <div class="flex justify-between items-center">
             <h3 class="text-lg font-semibold">Topics</h3>
-            <button on:click={() => openTopicModal()} class="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700">Add Topic</button>
+            <button onclick={() => openTopicModal()} class="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700">Add Topic</button>
           </div>
           {#if data.plan.topics.length === 0}
             <div class="text-center py-12 text-gray-500">No topics yet. Click "Add Topic" to create one.</div>
@@ -492,8 +492,8 @@
                         <span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full bg-gray-100 text-gray-800">{topic.status}</span>
                       </td>
                       <td class="px-4 py-3 text-right">
-                        <button on:click={() => openTopicModal(topic)} class="text-primary-600 hover:text-primary-800 text-sm mr-2">Edit</button>
-                        <button on:click={() => deleteTopic(topic.id)} class="text-red-600 hover:text-red-800 text-sm">Delete</button>
+                        <button onclick={() => openTopicModal(topic)} class="text-primary-600 hover:text-primary-800 text-sm mr-2">Edit</button>
+                        <button onclick={() => deleteTopic(topic.id)} class="text-red-600 hover:text-red-800 text-sm">Delete</button>
                       </td>
                     </tr>
                   {/each}
@@ -507,7 +507,7 @@
         <div class="space-y-4">
           <div class="flex justify-between items-center">
             <h3 class="text-lg font-semibold">Timetable Sessions</h3>
-            <button on:click={openSessionModal} class="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700">Map Sessions</button>
+            <button onclick={openSessionModal} class="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700">Map Sessions</button>
           </div>
           {#if data.plan.sessions.length === 0}
             <div class="text-center py-12 text-gray-500">No sessions mapped yet.</div>
@@ -572,7 +572,7 @@
             <div><label class="block text-sm font-medium mb-1">End Date</label><input name="planned_end_date" type="date" bind:value={unitForm.planned_end_date} class="w-full px-4 py-2 border border-gray-300 rounded-lg" /></div>
           </div>
           <div class="flex justify-end gap-3 pt-4 border-t">
-            <button type="button" on:click={closeUnitModal} class="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg">Cancel</button>
+            <button type="button" onclick={closeUnitModal} class="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg">Cancel</button>
             <button type="submit" class="px-4 py-2 bg-primary-600 text-white rounded-lg" disabled={saving}>{saving ? 'Saving...' : (editingUnit ? 'Update' : 'Add')}</button>
           </div>
         </form>
@@ -613,7 +613,7 @@
             <div><label class="block text-sm font-medium mb-1">PO Mapping</label><select name="programme_outcome_mapping" multiple bind:value={topicForm.programme_outcome_mapping} class="w-full px-4 py-2 border border-gray-300 rounded-lg h-24">{#each data.courseOutcomes as po}<option value={po.id}>{po.outcome_code}: {po.outcome_description}</option>{/each}</select></div>
           </div>
           <div class="flex justify-end gap-3 pt-4 border-t">
-            <button type="button" on:click={closeTopicModal} class="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg">Cancel</button>
+            <button type="button" onclick={closeTopicModal} class="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg">Cancel</button>
             <button type="submit" class="px-4 py-2 bg-primary-600 text-white rounded-lg" disabled={saving}>{saving ? 'Saving...' : (editingTopic ? 'Update' : 'Add')}</button>
           </div>
         </form>
@@ -627,7 +627,7 @@
       <div class="bg-white rounded-xl shadow-xl max-w-3xl w-full mx-4 max-h-[90vh] overflow-y-auto">
         <div class="p-6 border-b flex justify-between items-center">
           <h3 class="text-lg font-semibold">Map Timetable Sessions</h3>
-          <button on:click={closeSessionModal} class="text-gray-500 hover:text-gray-700 text-xl">&times;</button>
+          <button onclick={closeSessionModal} class="text-gray-500 hover:text-gray-700 text-xl">&times;</button>
         </div>
         <div class="p-6 space-y-4">
           <p class="text-sm text-gray-600">Select timetable entries to map to this lesson plan. Sessions will be created for the selected entries.</p>
@@ -637,7 +637,7 @@
             {:else}
               {#each timetableEntries as entry}
                 <label class="flex items-center p-3 hover:bg-gray-50 border-b border-gray-100 last:border-0 cursor-pointer">
-                  <input type="checkbox" value={entry.id} checked={selectedEntries.has(entry.id)} on:change={(e) => e.currentTarget.checked ? selectedEntries.add(entry.id) : selectedEntries.delete(entry.id)} class="w-4 h-4 text-primary-600 border-gray-300 rounded" />
+                  <input type="checkbox" value={entry.id} checked={selectedEntries.has(entry.id)} onchange={(e) => e.currentTarget.checked ? selectedEntries.add(entry.id) : selectedEntries.delete(entry.id)} class="w-4 h-4 text-primary-600 border-gray-300 rounded" />
                   <div class="ml-3">
                     <p class="font-medium text-sm">{entry.subject?.subject_name || 'Subject'} - {entry.working_day?.day_name} {entry.time_slot?.start_time}-{entry.time_slot?.end_time}</p>
                     <p class="text-xs text-gray-500">Room: {entry.room?.room_name || 'TBA'} | Date: {entry.effective_from || 'TBA'}</p>
@@ -647,8 +647,8 @@
             {/if}
           </div>
           <div class="flex justify-end gap-3 pt-4 border-t">
-            <button on:click={closeSessionModal} class="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg">Cancel</button>
-            <button on:click={bulkCreateSessions} class="px-4 py-2 bg-primary-600 text-white rounded-lg" disabled={saving || selectedEntries.size === 0}>{saving ? 'Creating...' : `Create ${selectedEntries.size} Session(s)`}</button>
+            <button onclick={closeSessionModal} class="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg">Cancel</button>
+            <button onclick={bulkCreateSessions} class="px-4 py-2 bg-primary-600 text-white rounded-lg" disabled={saving || selectedEntries.size === 0}>{saving ? 'Creating...' : `Create ${selectedEntries.size} Session(s)`}</button>
           </div>
         </div>
       </div>

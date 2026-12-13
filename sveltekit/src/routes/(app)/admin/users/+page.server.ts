@@ -5,13 +5,14 @@ import {
 	assignRoleAction,
 	createRoleAction,
 	createUserAccountAction,
+	deleteUserAction,
 	loadUsersPage,
 	ROLE_CODES,
 	sendPasswordResetAction,
 	setMembershipActiveAction,
 	setProfileActiveAction,
-	setRoleActiveAction,
-	toggleRolePermissionAction
+	toggleRolePermissionAction,
+	updateUserProfileAction
 } from '../../../../lib/server/users';
 
 export const load: PageServerLoad = async (event) => {
@@ -47,5 +48,7 @@ export const actions: Actions = {
 	setProfileActive: setProfileActiveAction,
 	createRole: createRoleAction,
 	setRoleActive: setRoleActiveAction,
-	togglePermission: toggleRolePermissionAction
+	togglePermission: toggleRolePermissionAction,
+	updateProfile: updateUserProfileAction,
+	deleteUser: deleteUserAction
 };

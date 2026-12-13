@@ -12,6 +12,8 @@ export const load: PageServerLoad = async (event) => {
 			q: event.url.searchParams.get('q') ?? '',
 			college_id: event.url.searchParams.get('college_id') ?? '',
 			status: event.url.searchParams.get('status') ?? 'all',
+			designation_id: event.url.searchParams.get('designation_id') ?? '',
+			employment_type_id: event.url.searchParams.get('employment_type_id') ?? '',
 			page: Number(event.url.searchParams.get('page') ?? '1') || 1
 		});
 		return { ...data, statuses: [...FACULTY_STATUSES], university: context.university };

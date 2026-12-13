@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Filter, KeyRound, Plus, Power, Search, ShieldCheck, UserRound } from '@lucide/svelte';
+	import { Filter, KeyRound, Plus, Power, Search, ShieldCheck, UserRound, Pencil, Trash2, Save, X } from '@lucide/svelte';
 	import { page } from '$app/state';
 	import type { PageProps } from './$types';
 
@@ -21,6 +21,8 @@
 		}
 		return [...grouped.entries()];
 	});
+	let editingUserId = $state<string | null>(null);
+	let editFormData = $state({ full_name: '', email: '', mobile_number: '' });
 
 	function successText(value: string | null) {
 		switch (value) {
@@ -31,8 +33,23 @@
 			case 'role-updated': return 'Role status updated.';
 			case 'permission': return 'Role permission updated.';
 			case 'password-reset-sent': return 'Password reset link sent to the user.';
+			case 'updated': return 'User profile updated.';
+			case 'deleted': return 'User deleted.';
 			default: return '';
 		}
+	}
+
+	function startEdit(user: typeof data.users[0]) {
+		editingUserId = user.id;
+		editFormData = { full_name: user.full_name, email: user.email ?? '', mobile_number: user.mobile_number ?? '' };
+	}
+
+	function cancelEdit() {
+		editingUserId = null;
+	}
+
+	function updateEditField(field: string, value: string) {
+		editFormData = { ...editFormData, [field]: value };
 	}
 </script>
 
@@ -155,44 +172,87 @@
 	{#if data.users.length}
 		<div class="table-wrap">
 			<table class="manager-table">
-				<thead><tr><th>User</th><th>Memberships</th><th>Profile status</th><th>Actions</th></tr></thead>
+				<thead><tr><th>User</th><th>Role</th><th>College</th><th>Department</th><th>Membership status</th><th>Profile status</th><th>Actions</th></tr></thead>
 				<tbody>
 					{#each data.users as user (user.id)}
-						<tr>
-							<td>
-								<div class="college-name">
-									<span class="avatar"><UserRound size={15} /></span>
-									<span><strong>{user.full_name}</strong><small>{user.email ?? 'No email on profile'}{user.mobile_number ? ` · ${user.mobile_number}` : ''}</small></span>
-								</div>
-							</td>
-							<td style="white-space:normal;min-width:280px">
-								{#each user.memberships as membership (membership.id)}
-									<div style="display:flex;align-items:center;gap:8px;padding:3px 0">
-										<span class="status-pill" class:active={membership.is_active} class:inactive={!membership.is_active}>{membership.role.replaceAll('_', ' ')}</span>
-										<span>{membership.college_name ?? 'University'} {#if membership.department_name}· {membership.department_name}{/if}</span>
+						{#if editingUserId === user.id}
+							<tr class="editing-row">
+								<td colspan="7">
+									<form method="POST" action="?/updateProfile" class="edit-form-inline" style="display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;padding:8px 0">
+										<input type="hidden" name="id" value={user.id} />
+										<label class="filter-field" style="flex:1;min-width:200px">Full name
+											<input name="full_name" bind:value={editFormData.full_name} required />
+										</label>
+										<label class="filter-field" style="flex:1;min-width:200px">Email
+											<input name="email" type="email" bind:value={editFormData.email} />
+										</label>
+										<label class="filter-field" style="flex:1;min-width:180px">Mobile
+											<input name="mobile_number" bind:value={editFormData.mobile_number} />
+										</label>
+										<button class="primary-button" type="submit" style="min-height:39px"><Save size={14} /> Save</button>
+										<button class="secondary-button" type="button" onclick={cancelEdit} style="min-height:39px"><X size={14} /> Cancel</button>
+									</form>
+								</td>
+							</tr>
+						{:else}
+							{#each user.memberships as membership (membership.id), membershipIndex}
+								<tr class:first-membership={membershipIndex === 0}>
+									<td>
+										{#if membershipIndex === 0}
+											<div class="college-name">
+												<span class="avatar"><UserRound size={15} /></span>
+												<span><strong>{user.full_name}</strong><small>{user.email ?? 'No email on profile'}{user.mobile_number ? ` · ${user.mobile_number}` : ''}</small></span>
+											</div>
+										{:else}
+											<div class="college-name" style="opacity:0.5">
+												<span class="avatar"><UserRound size={15} /></span>
+												<span><strong>{user.full_name}</strong></span>
+											</div>
+										{/if}
+									</td>
+									<td><span class="status-pill" class:active={membership.is_active} class:inactive={!membership.is_active}>{membership.role.replaceAll('_', ' ')}</span></td>
+									<td>{membership.college_name ?? 'University'}</td>
+									<td>{membership.department_name ?? '—'}</td>
+									<td>
 										<form method="POST" action="?/setMembershipActive" style="margin:0">
 											<input type="hidden" name="id" value={membership.id} />
 											<input type="hidden" name="next_active" value={String(!membership.is_active)} />
 											<button class="secondary-button" type="submit" style="min-height:26px;padding:0 9px" disabled={!membership.is_active && user.must_change_password} title={membership.is_active ? 'Deactivate membership' : user.must_change_password ? 'Activates after the user changes their password' : 'Reactivate membership'}><Power size={12} /> {membership.is_active ? 'Deactivate' : 'Activate'}</button>
 										</form>
-									</div>
-								{/each}
-							</td>
-							<td><span class="status-pill" class:active={user.is_active} class:inactive={!user.is_active}>{user.is_active ? 'Active' : 'Inactive'}</span>{#if user.must_change_password}<small class="cell-subtitle">Password setup required</small>{:else if user.account_status}<small class="cell-subtitle">{user.account_status}</small>{/if}</td>
-							<td>
-								<div style="display:flex;flex-wrap:wrap;gap:6px">
-									<form method="POST" action="?/sendPasswordReset">
-										<input type="hidden" name="user_id" value={user.id} />
-										<button class="secondary-button" type="submit" style="min-height:32px" disabled={!user.email} title={user.email ? 'Email a password reset link' : 'No email address is available'}><KeyRound size={14} /> Send reset link</button>
-									</form>
-									<form method="POST" action="?/setProfileActive" onsubmit={(e) => { if (user.is_active && !window.confirm(`Deactivate profile for ${user.full_name}?`)) e.preventDefault(); }}>
-										<input type="hidden" name="id" value={user.id} />
-										<input type="hidden" name="next_active" value={String(!user.is_active)} />
-										<button class="secondary-button" type="submit" style="min-height:32px"><Power size={14} /> {user.is_active ? 'Deactivate profile' : 'Activate profile'}</button>
-									</form>
-								</div>
-							</td>
-						</tr>
+									</td>
+									<td>
+										{#if membershipIndex === 0}
+											<span class="status-pill" class:active={user.is_active} class:inactive={!user.is_active}>{user.is_active ? 'Active' : 'Inactive'}</span>
+											{#if user.must_change_password}<small class="cell-subtitle">Password setup required</small>{:else if user.account_status}<small class="cell-subtitle">{user.account_status}</small>{/if}
+										{:else}
+											<span style="color:#9ca3af">—</span>
+										{/if}
+									</td>
+									<td>
+										{#if membershipIndex === 0}
+											<div style="display:flex;flex-wrap:wrap;gap:6px">
+												<form method="POST" action="?/sendPasswordReset">
+													<input type="hidden" name="user_id" value={user.id} />
+													<button class="secondary-button" type="submit" style="min-height:32px" disabled={!user.email} title={user.email ? 'Email a password reset link' : 'No email address is available'}><KeyRound size={14} /> Send reset link</button>
+												</form>
+												<form method="POST" action="?/setProfileActive" onsubmit={(e) => { if (user.is_active && !window.confirm(`Deactivate profile for ${user.full_name}?`)) e.preventDefault(); }}>
+													<input type="hidden" name="id" value={user.id} />
+													<input type="hidden" name="next_active" value={String(!user.is_active)} />
+													<button class="secondary-button" type="submit" style="min-height:32px"><Power size={14} /> {user.is_active ? 'Deactivate profile' : 'Activate profile'}</button>
+												</form>
+												<button class="secondary-button" type="button" onclick={() => startEdit(user)} style="min-height:32px"><Pencil size={14} /> Edit</button>
+												<form method="POST" action="?/deleteUser" onsubmit={(e) => { if (!window.confirm(`Delete user ${user.full_name}? This will remove all memberships and cannot be undone.`)) e.preventDefault(); }}>
+													<input type="hidden" name="id" value={user.id} />
+													<button class="secondary-button" type="submit" style="min-height:32px;color:#dc2626;border-color:#dc2626"><Trash2 size={14} /> Delete</button>
+												</form>
+											</div>
+										{:else}
+											<span style="color:#9ca3af">—</span>
+										{/if}
+									</td>
+								</tr>
+							{/each}
+						{/if}
 					{/each}
 				</tbody>
 			</table>

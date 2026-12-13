@@ -57,10 +57,11 @@ const departmentRowSchema = z.object({
 });
 const facultyProfileRowSchema = z.object({
 	id: z.string().uuid(),
-	profile_id: z.string().uuid(),
+	profile_id: z.string().uuid().nullable(),
 	employee_code: z.string().nullable(),
 	full_name: z.string().nullable(),
-	college_id: z.string().uuid()
+	college_id: z.string().uuid(),
+	primary_department_id: z.string().uuid().nullable()
 });
 const profileRowSchema = z.object({
 	id: z.string().uuid(),
@@ -105,7 +106,7 @@ function parseAppointments(data: unknown) {
 }
 
 async function loadOptions(context: PortalContext) {
-	const [collegesResult, departmentsResult, facultyRolesResult] = await Promise.all([
+	const [collegesResult, departmentsResult, facultyRolesResult, facultyProfilesResult] = await Promise.all([
 		context.supabase
 			.from('colleges')
 			.select('id, college_name')
@@ -124,71 +125,183 @@ async function loadOptions(context: PortalContext) {
 			.eq('university_id', context.university.id)
 			.eq('role', 'faculty')
 			.eq('is_active', true)
-			.or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`)
+			.or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`),
+		context.supabase
+			.from('faculty_profiles')
+			.select('id, profile_id, employee_code, full_name, college_id, primary_department_id')
+			.eq('university_id', context.university.id)
+			.eq('employment_status', 'Active')
+			.order('full_name')
+			.limit(1000)
 	]);
 	if (collegesResult.error) error(503, `Unable to load colleges: ${collegesResult.error.message}`);
 	if (departmentsResult.error) error(503, `Unable to load departments: ${departmentsResult.error.message}`);
 	if (facultyRolesResult.error) error(503, `Unable to load active Faculty memberships: ${facultyRolesResult.error.message}`);
+	if (facultyProfilesResult.error) error(503, `Unable to load active Faculty records: ${facultyProfilesResult.error.message}`);
 
 	const colleges = z.array(collegeRowSchema).safeParse(collegesResult.data);
 	const departments = z.array(departmentRowSchema).safeParse(departmentsResult.data);
 	const facultyRoles = z.array(facultyRoleRowSchema).safeParse(facultyRolesResult.data);
-	if (!colleges.success || !departments.success || !facultyRoles.success) {
+	const facultyProfiles = z.array(facultyProfileRowSchema).safeParse(facultyProfilesResult.data);
+	if (!colleges.success || !departments.success || !facultyRoles.success || !facultyProfiles.success) {
 		error(503, 'Appointment options have an unexpected data format.');
 	}
 
-	const userIds = [...new Set(facultyRoles.data.map((row) => row.user_id))];
-	if (!userIds.length) {
-		return { colleges: colleges.data, departments: departments.data, faculty: [] };
-	}
+	const userIds = [
+		...new Set([
+			...facultyRoles.data.map((row) => row.user_id),
+			...facultyProfiles.data.flatMap((profile) => (profile.profile_id ? [profile.profile_id] : []))
+		])
+	];
 
-	const [profilesResult, facultyResult] = await Promise.all([
-		context.supabase
+	let profiles: Array<z.infer<typeof profileRowSchema>> = [];
+	if (userIds.length) {
+		const profilesResult = await context.supabase
 			.from('profiles')
 			.select('id, full_name, is_active, account_status')
-			.in('id', userIds),
-		context.supabase
-			.from('faculty_profiles')
-			.select('id, profile_id, employee_code, full_name, college_id')
-			.eq('university_id', context.university.id)
-			.eq('employment_status', 'Active')
-			.in('profile_id', userIds)
-	]);
-	if (profilesResult.error) error(503, `Unable to load Faculty accounts: ${profilesResult.error.message}`);
-	if (facultyResult.error) error(503, `Unable to load Faculty profiles: ${facultyResult.error.message}`);
-
-	const profiles = z.array(profileRowSchema).safeParse(profilesResult.data);
-	const facultyProfiles = z.array(facultyProfileRowSchema).safeParse(facultyResult.data);
-	if (!profiles.success || !facultyProfiles.success) {
-		error(503, 'Faculty options have an unexpected data format.');
+			.in('id', userIds);
+		if (profilesResult.error) error(503, `Unable to load Faculty accounts: ${profilesResult.error.message}`);
+		const parsedProfiles = z.array(profileRowSchema).safeParse(profilesResult.data);
+		if (!parsedProfiles.success) error(503, 'Faculty accounts have an unexpected data format.');
+		profiles = parsedProfiles.data;
 	}
 
-	const activeProfiles = new Map(
-		profiles.data
+	const profilesById = new Map(profiles.map((profile) => [profile.id, profile]));
+	const activeProfileIds = new Set(
+		profiles
 			.filter((profile) => profile.is_active && profile.account_status === 'active')
-			.map((profile) => [profile.id, profile])
+			.map((profile) => profile.id)
 	);
-	const departmentsByUser = new Map<string, Set<string>>();
+
+	// Active Faculty logins, grouped by their college membership.
+	const memberships = new Map<string, { userId: string; collegeId: string; departmentIds: Set<string> }>();
 	for (const role of facultyRoles.data) {
-		if (!activeProfiles.has(role.user_id)) continue;
-		const departmentIds = departmentsByUser.get(role.user_id) ?? new Set<string>();
-		departmentIds.add(role.department_id);
-		departmentsByUser.set(role.user_id, departmentIds);
+		const key = `${role.user_id}:${role.college_id}`;
+		const membership = memberships.get(key) ?? {
+			userId: role.user_id,
+			collegeId: role.college_id,
+			departmentIds: new Set<string>()
+		};
+		membership.departmentIds.add(role.department_id);
+		memberships.set(key, membership);
 	}
 
-	const faculty = facultyProfiles.data.flatMap((profile) => {
-		const userProfile = activeProfiles.get(profile.profile_id);
-		const departmentIds = departmentsByUser.get(profile.profile_id);
-		if (!userProfile || !departmentIds?.size) return [];
-		return [{
-			id: profile.id,
-			profileId: profile.profile_id,
-			fullName: profile.full_name || userProfile.full_name,
-			employeeCode: profile.employee_code,
-			collegeId: profile.college_id,
-			departmentIds: [...departmentIds]
-		}];
-	});
+	// Faculty master rows linked to a login, grouped by login + college.
+	const facultyIdsByUserCollege = new Map<string, string[]>();
+	const facultyByUserCollege = new Map<string, z.infer<typeof facultyProfileRowSchema>>();
+	for (const profile of facultyProfiles.data) {
+		if (!profile.profile_id) continue;
+		const key = `${profile.profile_id}:${profile.college_id}`;
+		const ids = facultyIdsByUserCollege.get(key) ?? [];
+		ids.push(profile.id);
+		facultyIdsByUserCollege.set(key, ids);
+		if (!facultyByUserCollege.has(key)) facultyByUserCollege.set(key, profile);
+	}
+
+	type FacultyOption = {
+		id: string;
+		/** Value submitted by the form; a Faculty master id or `user:<login id>`. */
+		selectionValue: string;
+		userId: string | null;
+		profileId: string | null;
+		facultyProfileId: string | null;
+		fullName: string;
+		employeeCode: string | null;
+		collegeId: string;
+		departmentIds: string[];
+		eligible: boolean;
+		reason: string | null;
+	};
+
+	const faculty: FacultyOption[] = [];
+	const usedFacultyIds = new Set<string>();
+	const addCandidate = (candidate: FacultyOption) => {
+		faculty.push(candidate);
+		if (candidate.facultyProfileId) usedFacultyIds.add(candidate.facultyProfileId);
+	};
+
+	for (const membership of memberships.values()) {
+		const userProfile = profilesById.get(membership.userId);
+		const key = `${membership.userId}:${membership.collegeId}`;
+		const facultyProfile = facultyByUserCollege.get(key) ?? null;
+		const base = {
+			id: facultyProfile?.id ?? `user:${membership.userId}:${membership.collegeId}`,
+			selectionValue: facultyProfile?.id ?? `user:${membership.userId}`,
+			userId: membership.userId,
+			profileId: membership.userId,
+			facultyProfileId: facultyProfile?.id ?? null,
+			fullName: facultyProfile?.full_name || userProfile?.full_name || 'Faculty member',
+			employeeCode: facultyProfile?.employee_code ?? null,
+			collegeId: membership.collegeId,
+			departmentIds: [...membership.departmentIds]
+		};
+		// A login with an active Faculty role is sufficient; a linked Faculty
+		// master record only contributes the employee code and full name.
+		if (userProfile && activeProfileIds.has(userProfile.id)) {
+			addCandidate({ ...base, eligible: true, reason: null });
+			for (const id of facultyIdsByUserCollege.get(key) ?? []) usedFacultyIds.add(id);
+			continue;
+		}
+		addCandidate({
+			...base,
+			eligible: false,
+			reason: !userProfile
+				? 'The linked login account no longer exists.'
+				: !userProfile.is_active
+					? 'The linked login account is inactive.'
+					: 'The linked login account has not completed password setup.'
+		});
+		for (const id of facultyIdsByUserCollege.get(key) ?? []) usedFacultyIds.add(id);
+	}
+
+	// Show remaining active Faculty master records even when they cannot be
+	// selected yet, so administrators can see why the list is empty.
+	for (const facultyProfile of facultyProfiles.data) {
+		if (usedFacultyIds.has(facultyProfile.id)) continue;
+		const userProfile = facultyProfile.profile_id ? profilesById.get(facultyProfile.profile_id) : null;
+		let reason: string;
+		if (!facultyProfile.profile_id) {
+			reason = 'No login account is linked to this Faculty record.';
+		} else if (!userProfile) {
+			reason = 'The linked login account is inactive or has not completed password setup.';
+		} else if (!userProfile.is_active) {
+			reason = 'The linked login account is inactive.';
+		} else if (userProfile.account_status !== 'active') {
+			reason = 'The linked login account has not completed password setup.';
+		} else if (!memberships.has(`${facultyProfile.profile_id}:${facultyProfile.college_id}`)) {
+			reason = 'The linked login account has no active Faculty role for this college.';
+		} else {
+			reason = 'The linked login account is scoped to a different college.';
+		}
+
+		const departmentIds = new Set<string>();
+		for (const membership of memberships.values()) {
+			if (membership.userId !== facultyProfile.profile_id) continue;
+			if (membership.collegeId !== facultyProfile.college_id) continue;
+			for (const departmentId of membership.departmentIds) departmentIds.add(departmentId);
+		}
+		if (!departmentIds.size && facultyProfile.primary_department_id) {
+			departmentIds.add(facultyProfile.primary_department_id);
+		}
+
+		addCandidate({
+			id: facultyProfile.id,
+			selectionValue: facultyProfile.id,
+			userId: facultyProfile.profile_id,
+			profileId: facultyProfile.profile_id,
+			facultyProfileId: facultyProfile.id,
+			fullName: facultyProfile.full_name || userProfile?.full_name || 'Faculty member',
+			employeeCode: facultyProfile.employee_code,
+			collegeId: facultyProfile.college_id,
+			departmentIds: [...departmentIds],
+			eligible: false,
+			reason
+		});
+	}
+
+	faculty.sort(
+		(a, b) => Number(b.eligible) - Number(a.eligible) || a.fullName.localeCompare(b.fullName)
+	);
 
 	return { colleges: colleges.data, departments: departments.data, faculty };
 }
@@ -344,7 +457,6 @@ export async function loadEditHodAppointmentPage(event: RequestEvent, id: string
 	if (!['draft', 'pending_approval'].includes(appointment.approval_status)) {
 		error(400, 'Only draft or pending appointments can be edited.');
 	}
-	if (!appointment.faculty_profile_id) error(400, 'This legacy appointment has no Faculty profile to edit.');
 	return { appointment, options, university: context.university };
 }
 
@@ -382,10 +494,12 @@ async function removeUploadedDocument(context: PortalContext, path: string | nul
 	if (result.error) console.error(`Unable to remove unused HOD appointment document: ${result.error.message}`);
 }
 
+const facultyLoginReferencePattern = /^user:([0-9a-f-]{36})$/i;
+
 const createAppointmentSchema = z.object({
 	collegeId: z.string().uuid(),
 	departmentId: z.string().uuid(),
-	facultyProfileId: z.string().uuid(),
+	facultyReference: z.string().trim().min(1, 'Select an active Faculty member.'),
 	appointmentType: z.enum(['regular', 'acting', 'in_charge', 'temporary']),
 	startDate: dateSchema,
 	endDate: z.union([dateSchema, z.literal('')]).transform((value) => value || null),
@@ -402,13 +516,22 @@ const createAppointmentSchema = z.object({
 }).refine((value) => !value.crossDepartmentRequested || value.crossDepartmentReason.length > 0, {
 	message: 'Enter a reason for the cross-department appointment.',
 	path: ['crossDepartmentReason']
-});
+}).refine(
+	(value) => facultyLoginReferencePattern.test(value.facultyReference) || z.string().uuid().safeParse(value.facultyReference).success,
+	{ message: 'Select an active Faculty member.', path: ['facultyReference'] }
+);
+
+function parseFacultyReference(value: string) {
+	const loginMatch = facultyLoginReferencePattern.exec(value);
+	if (loginMatch) return { userId: loginMatch[1], facultyProfileId: null } as const;
+	return { userId: null, facultyProfileId: value } as const;
+}
 
 function parseCreateAppointment(formData: FormData) {
 	return createAppointmentSchema.safeParse({
 		collegeId: textField(formData, 'college_id'),
 		departmentId: textField(formData, 'department_id'),
-		facultyProfileId: textField(formData, 'faculty_profile_id'),
+		facultyReference: textField(formData, 'faculty_reference'),
 		appointmentType: textField(formData, 'appointment_type'),
 		startDate: textField(formData, 'start_date'),
 		endDate: textField(formData, 'end_date'),
@@ -434,13 +557,15 @@ export async function createHodAppointmentAction(event: RequestEvent) {
 	const uploaded = await uploadOrderDocument(context, formData, id, parsed.data.collegeId);
 	if (uploaded && 'error' in uploaded) return fail(400, { error: uploaded.error });
 	const documentPath = uploaded?.path ?? null;
+	const faculty = parseFacultyReference(parsed.data.facultyReference);
 
 	const result = await context.supabase.rpc('create_hod_appointment', {
 		p_id: id,
 		p_university_id: context.university.id,
 		p_college_id: parsed.data.collegeId,
 		p_department_id: parsed.data.departmentId,
-		p_faculty_profile_id: parsed.data.facultyProfileId,
+		p_faculty_profile_id: faculty.facultyProfileId,
+		p_user_id: faculty.userId,
 		p_appointment_type: parsed.data.appointmentType,
 		p_start_date: parsed.data.startDate,
 		p_end_date: parsed.data.endDate,

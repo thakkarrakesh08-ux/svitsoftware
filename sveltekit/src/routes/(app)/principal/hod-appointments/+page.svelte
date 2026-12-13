@@ -29,7 +29,7 @@
 	{#if data.appointments.length}
 		<div class="space-y-4">
 			{#each data.appointments as appointment (appointment.id)}
-				{@const faculty = data.options.faculty.find((person) => person.id === appointment.faculty_profile_id)}
+				{@const faculty = data.options.faculty.find((person) => person.facultyProfileId === appointment.faculty_profile_id) ?? data.options.faculty.find((person) => person.userId === appointment.user_id)}
 				{@const department = data.options.departments.find((item) => item.id === appointment.department_id)}
 				<article class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
 					<div class="flex flex-wrap justify-between gap-3">

@@ -5,17 +5,25 @@
 	let { data, form }: PageProps = $props();
 	let selectedCollege = $state(data.parent?.college_id ?? '');
 	let selectedDepartment = $state(data.parent?.department_id ?? '');
-	let selectedFaculty = $state(data.parent?.faculty_profile_id ?? '');
+	let selectedFaculty = $state(
+		data.parent?.faculty_profile_id ?? (data.parent?.user_id ? `user:${data.parent.user_id}` : '')
+	);
 	let crossDepartmentRequested = $state(false);
 	let departmentOptions = $derived(data.options.departments.filter((department) => department.college_id === selectedCollege));
 	let facultyOptions = $derived(data.options.faculty.filter((faculty) =>
 		faculty.collegeId === selectedCollege &&
-		(crossDepartmentRequested || faculty.departmentIds.includes(selectedDepartment))
+		(crossDepartmentRequested ||
+			!selectedDepartment ||
+			faculty.departmentIds.includes(selectedDepartment) ||
+			(!faculty.eligible && faculty.departmentIds.length === 0))
 	));
+	let eligibleFacultyOptions = $derived(facultyOptions.filter((faculty) => faculty.eligible));
+	let unavailableFacultyOptions = $derived(facultyOptions.filter((faculty) => !faculty.eligible));
 	let isChange = $derived(data.changeType !== 'appointment');
 
 	function employeeLabel(person: typeof data.options.faculty[number]) {
-		return `${person.fullName}${person.employeeCode ? ` · ${person.employeeCode}` : ''}`;
+		const label = `${person.fullName}${person.employeeCode ? ` · ${person.employeeCode}` : ''}${person.facultyProfileId ? '' : ' · login account'}`;
+		return person.eligible ? label : `${label} — not selectable: ${person.reason}`;
 	}
 </script>
 
@@ -87,14 +95,26 @@
 
 			<label class="block text-sm font-medium text-gray-700">
 				Faculty Name / Employee Code
-				<select name="faculty_profile_id" bind:value={selectedFaculty} required class="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2">
+				<select name="faculty_reference" bind:value={selectedFaculty} required class="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2">
 					<option value="">Select active Faculty</option>
-					{#each facultyOptions as faculty (faculty.id)}
-						<option value={faculty.id}>{employeeLabel(faculty)}</option>
+					{#each eligibleFacultyOptions as faculty (faculty.id)}
+						<option value={faculty.selectionValue}>{employeeLabel(faculty)}</option>
 					{/each}
 				</select>
-				<span class="mt-1 block text-xs font-normal text-gray-500">Only active Faculty accounts in the selected college and department are shown, unless cross-department approval is requested.</span>
+				<span class="mt-1 block text-xs font-normal text-gray-500">Only active Faculty with an active login account and Faculty role can hold an HOD appointment. A linked Faculty master record is optional and supplies the employee code.</span>
 			</label>
+			{#if selectedCollege && selectedDepartment && !facultyOptions.length}
+				<div class="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900" role="status">
+					No active Faculty accounts or Faculty records exist for this college and department. Add the faculty member in <a href="/admin/faculty/new" class="font-semibold underline">Faculty</a> and create their login in <a href="/admin/users" class="font-semibold underline">Users &amp; Roles</a>.
+				</div>
+			{:else if facultyOptions.length && !eligibleFacultyOptions.length}
+				<div class="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900" role="status">
+					<strong>No selectable Faculty available.</strong> {unavailableFacultyOptions.length} Faculty {unavailableFacultyOptions.length === 1 ? 'record is' : 'records are'} not eligible for HOD appointment.
+					Create an active Faculty login in <a href="/admin/users" class="font-semibold underline">Users &amp; Roles</a> and complete the user's password setup. Linking that login account to the Faculty record in <a href="/admin/faculty" class="font-semibold underline">Faculty</a> is optional but adds the employee code.
+				</div>
+			{:else if unavailableFacultyOptions.length}
+				<p class="rounded-lg bg-gray-50 p-3 text-sm text-gray-700">{unavailableFacultyOptions.length} other active Faculty {unavailableFacultyOptions.length === 1 ? 'record is' : 'records are'} not selectable. The reason is shown below.</p>
+			{/if}
 		</fieldset>
 
 		<fieldset class="space-y-4 border-t border-gray-200 pt-5">

@@ -89,7 +89,7 @@
 					</thead>
 					<tbody class="divide-y divide-gray-100">
 						{#each data.appointments as appointment (appointment.id)}
-							{@const faculty = data.options.faculty.find((person) => person.id === appointment.faculty_profile_id)}
+							{@const faculty = data.options.faculty.find((person) => person.facultyProfileId === appointment.faculty_profile_id) ?? data.options.faculty.find((person) => person.userId === appointment.user_id)}
 							{@const college = data.options.colleges.find((item) => item.id === appointment.college_id)}
 							{@const department = data.options.departments.find((item) => item.id === appointment.department_id)}
 							<tr>

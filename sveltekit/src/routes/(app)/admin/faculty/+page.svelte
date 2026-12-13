@@ -22,6 +22,14 @@
 		params.set('page', String(pageNumber));
 		return `/admin/faculty?${params}`;
 	}
+
+	function exportHref() {
+		const params = new URLSearchParams();
+		for (const [key, value] of Object.entries(data.filters)) {
+			if (key !== 'page' && value && value !== 'all') params.set(key, String(value));
+		}
+		return `/admin/faculty/export.csv?${params}`;
+	}
 </script>
 
 <svelte:head>
@@ -55,12 +63,25 @@
 			</select>
 		</label>
 		<label class="filter-field">
+			<select name="designation_id" value={data.filters.designation_id} aria-label="Filter by designation">
+				<option value="">All designations</option>
+				{#each data.options.allDesignations as d (d.id)}<option value={d.id}>{d.name}{d.college_id ? ' (college)' : ''}</option>{/each}
+			</select>
+		</label>
+		<label class="filter-field">
+			<select name="employment_type_id" value={data.filters.employment_type_id} aria-label="Filter by employment type">
+				<option value="">All employment types</option>
+				{#each data.options.allEmploymentTypes as t (t.id)}<option value={t.id}>{t.name}{t.college_id ? ' (college)' : ''}</option>{/each}
+			</select>
+		</label>
+		<label class="filter-field">
 			<select name="status" value={data.filters.status} aria-label="Filter by status">
 				<option value="all">All statuses</option>
 				{#each data.statuses as status (status)}<option value={status}>{status}</option>{/each}
 			</select>
 		</label>
 		<button class="secondary-button filter-submit" type="submit">Apply filters</button>
+		<a class="secondary-button" href={exportHref()}>Export CSV</a>
 	</form>
 
 	{#if data.rows.length}

@@ -4,6 +4,8 @@ import { requireSuperAdmin } from '../../../../../../lib/server/admin';
 import {
 	createDesignationAction,
 	createEmploymentTypeAction,
+	updateDesignationAction,
+	updateEmploymentTypeAction,
 	getFacultyRecord,
 	loadFacultyOptions,
 	updateFacultyAction
@@ -14,19 +16,25 @@ export const load: PageServerLoad = async (event) => {
 	const context = await requireSuperAdmin(event);
 	try {
 		const faculty = await getFacultyRecord(context.supabase, context.university.id, event.params.id);
-		const options = await loadFacultyOptions(context.supabase, context.university.id);
+		const selectedCollegeId = event.url.searchParams.get('college_id') ?? String(faculty.college_id ?? '');
+		const options = await loadFacultyOptions(context.supabase, context.university.id, selectedCollegeId, {
+			includeInactiveMasters: true
+		});
 		const values: Record<string, string> = {};
 		for (const [key, value] of Object.entries(faculty)) {
 			values[key] = value === null || value === undefined ? '' : String(value);
 		}
-		return { faculty, options, values };
+		values.college_id = selectedCollegeId;
+		return { faculty, options, values, selectedCollegeId };
 	} catch (cause) {
 		error(404, cause instanceof Error ? cause.message : 'Faculty not found.');
 	}
 };
 
 export const actions: Actions = {
-	default: updateFacultyAction,
+	save: updateFacultyAction,
 	createDesignation: createDesignationAction,
-	createEmploymentType: createEmploymentTypeAction
+	updateDesignation: updateDesignationAction,
+	createEmploymentType: createEmploymentTypeAction,
+	updateEmploymentType: updateEmploymentTypeAction
 };

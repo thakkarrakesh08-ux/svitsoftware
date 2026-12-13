@@ -216,14 +216,14 @@
                 <td class="px-4 py-4 text-right">
                   {#if entry.canRecord}
                     <button
-                      on:click={() => openDeliveryModal(entry)}
+                      onclick={() => openDeliveryModal(entry)}
                       class="px-3 py-1.5 bg-green-600 text-white text-sm rounded-lg hover:bg-green-700 transition-colors"
                     >
                       Record Delivery
                     </button>
                   {:else if entry.canEdit}
                     <button
-                      on:click={() => openDeliveryModal(entry)}
+                      onclick={() => openDeliveryModal(entry)}
                       class="px-3 py-1.5 bg-primary-600 text-white text-sm rounded-lg hover:bg-primary-700 transition-colors"
                     >
                       Edit Delivery
@@ -275,7 +275,7 @@
     <div class="bg-white rounded-xl shadow-xl max-w-3xl w-full max-h-[90vh] overflow-y-auto">
       <div class="p-6 border-b flex justify-between items-center sticky top-0 bg-white z-10">
         <h3 class="text-lg font-semibold">Record Lecture Delivery</h3>
-        <button on:click={closeDeliveryModal} class="text-gray-500 hover:text-gray-700 text-xl">&times;</button>
+        <button onclick={closeDeliveryModal} class="text-gray-500 hover:text-gray-700 text-xl">&times;</button>
       </div>
       <form onsubmit={(event) => { event.preventDefault(); submitDelivery(event.currentTarget); }} class="p-6 space-y-6">
         <input type="hidden" name="lesson_plan_id" value={deliveryForm.lesson_plan_id} />
@@ -383,7 +383,7 @@
         </div>
 
         <div class="flex justify-end gap-3 pt-4 border-t">
-          <button type="button" on:click={closeDeliveryModal} class="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg">Cancel</button>
+          <button type="button" onclick={closeDeliveryModal} class="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg">Cancel</button>
           <button type="submit" class="px-4 py-2 bg-green-600 text-white rounded-lg" disabled={submitting}>
             {submitting ? 'Saving...' : 'Save Delivery Record'}
           </button>

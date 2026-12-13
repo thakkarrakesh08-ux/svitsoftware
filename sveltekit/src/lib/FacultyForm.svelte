@@ -10,8 +10,9 @@
 		options: {
 			colleges: Array<{ id: string; college_name: string }>;
 			departments: Array<{ id: string; department_name: string; college_id: string | null }>;
-			designations: Array<{ id: string; designation_name: string; designation_code: string }>;
-			employmentTypes: Array<{ id: string; employment_type_name: string; employment_type_code: string }>;
+			designations: Array<{ id: string; college_id: string | null; code: string; name: string; is_active: boolean; display_order?: number; description?: string | null }>;
+			employmentTypes: Array<{ id: string; college_id: string | null; code: string; name: string; is_active: boolean; display_order?: number; description?: string | null }>;
+			facultyUsers: Array<{ id: string; fullName: string; email: string | null; collegeIds: string[]; departmentIds: string[] }>;
 		};
 		values?: Record<string, string>;
 		submitLabel?: string;
@@ -21,6 +22,35 @@
 	function val(name: string) {
 		return values[name] ?? '';
 	}
+
+	function collegeName(collegeId: string | null) {
+		if (!collegeId) return 'University-wide';
+		return options.colleges.find((c) => c.id === collegeId)?.college_name ?? 'College';
+	}
+
+	function masterLabel(row: { id: string; college_id: string | null; code: string; name: string; is_active: boolean }, selected: string) {
+		const scope = row.college_id ? ` · ${collegeName(row.college_id)}` : '';
+		const inactive = !row.is_active && selected === row.id ? ' · inactive (existing record)' : '';
+		return `${row.name} (${row.code}${scope}${inactive})`;
+	}
+
+	function loginLabel(user: { fullName: string; email: string | null; collegeIds: string[]; departmentIds: string[] }) {
+		const colleges = user.collegeIds.map((id) => collegeName(id)).join(', ');
+		const departments = user.departmentIds
+			.map((id) => options.departments.find((department) => department.id === id)?.department_name)
+			.filter(Boolean)
+			.join(', ');
+		return `${user.fullName}${user.email ? ` · ${user.email}` : ''}${colleges ? ` · ${colleges}` : ''}${departments ? ` · ${departments}` : ''}`;
+	}
+
+	const selectedCollegeId = $derived(val('college_id'));
+	const filteredDepartments = $derived(
+		selectedCollegeId ? options.departments.filter((d) => !d.college_id || d.college_id === selectedCollegeId) : options.departments
+	);
+	const selectedDesignation = $derived(val('designation_id'));
+	const selectedEmploymentType = $derived(val('employment_type_id'));
+	const visibleDesignations = $derived(options.designations.filter((d) => d.is_active || d.id === selectedDesignation));
+	const visibleEmploymentTypes = $derived(options.employmentTypes.filter((d) => d.is_active || d.id === selectedEmploymentType));
 </script>
 
 {#if idValue}<input type="hidden" name="id" value={idValue} />{/if}
@@ -68,22 +98,31 @@
 			</select>
 		</label>
 		<label class="form-field"><span>Designation</span>
-			<select name="designation_id" value={val('designation_id')}>
+			<select name="designation_id" value={selectedDesignation}>
 				<option value="">—</option>
-				{#each options.designations as designation (designation.id)}<option value={designation.id}>{designation.designation_name} ({designation.designation_code})</option>{/each}
+				{#each visibleDesignations as designation (designation.id)}<option value={designation.id}>{masterLabel(designation, selectedDesignation)}</option>{/each}
 			</select>
-			{#if !options.designations.length}<small>No designations yet — add one in <a href="#quick-masters">Quick masters</a>.</small>{/if}
+			{#if !visibleDesignations.length}<small>No active designations for this scope — add one in <a href="#quick-masters">Quick masters</a>.</small>{/if}
 		</label>
 		<label class="form-field"><span>Employment type</span>
-			<select name="employment_type_id" value={val('employment_type_id')}>
+			<select name="employment_type_id" value={selectedEmploymentType}>
 				<option value="">—</option>
-				{#each options.employmentTypes as type (type.id)}<option value={type.id}>{type.employment_type_name} ({type.employment_type_code})</option>{/each}
+				{#each visibleEmploymentTypes as type (type.id)}<option value={type.id}>{masterLabel(type, selectedEmploymentType)}</option>{/each}
 			</select>
-			{#if !options.employmentTypes.length}<small>No employment types yet — add one in <a href="#quick-masters">Quick masters</a>.</small>{/if}
+			{#if !visibleEmploymentTypes.length}<small>No active employment types for this scope — add one in <a href="#quick-masters">Quick masters</a>.</small>{/if}
 		</label>
 		<label class="form-field"><span>Joining date</span><input type="date" name="joining_date" value={val('joining_date')} /></label>
 		<label class="form-field"><span>Confirmation date</span><input type="date" name="confirmation_date" value={val('confirmation_date')} /></label>
-		<label class="form-field span-two"><span>Linked login profile UUID (optional)</span><input name="profile_id" value={val('profile_id')} placeholder="Auth user UUID — leave blank if none" /><small>Only set when this faculty member already has a Supabase Auth login profile.</small></label>
+		<label class="form-field span-two"><span>Linked login account (optional)</span>
+			<select name="profile_id" value={val('profile_id')}>
+				<option value="">— No linked login account —</option>
+				{#each options.facultyUsers as user (user.id)}<option value={user.id}>{loginLabel(user)}</option>{/each}
+				{#if val('profile_id') && !options.facultyUsers.some((user) => user.id === val('profile_id'))}
+					<option value={val('profile_id')}>Currently linked profile (not active) · {val('profile_id')}</option>
+				{/if}
+			</select>
+			<small>Link an active Faculty login account so this member can be selected for an HOD appointment. Manage logins in <a href="/admin/users">Users &amp; Roles</a>.</small>
+		</label>
 	</div>
 </section>
 

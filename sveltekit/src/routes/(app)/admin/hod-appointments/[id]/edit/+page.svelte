@@ -24,14 +24,14 @@
 		<input type="hidden" name="id" value={appointment.id} />
 		<input type="hidden" name="college_id" value={appointment.college_id} />
 		<input type="hidden" name="department_id" value={appointment.department_id} />
-		<input type="hidden" name="faculty_profile_id" value={appointment.faculty_profile_id} />
+		<input type="hidden" name="faculty_reference" value={appointment.faculty_profile_id ?? `user:${appointment.user_id}`} />
 		<input type="hidden" name="cross_department_requested" value={String(appointment.cross_department_requested)} />
 		<input type="hidden" name="cross_department_reason" value={appointment.cross_department_reason ?? ''} />
 		<input type="hidden" name="parent_appointment_id" value={appointment.parent_appointment_id ?? ''} />
 		<input type="hidden" name="change_type" value={appointment.change_type} />
 
 		<div class="rounded-lg bg-gray-50 p-4 text-sm text-gray-700">
-			<strong>{data.options.faculty.find((person) => person.id === appointment.faculty_profile_id)?.fullName ?? 'Faculty record unavailable'}</strong>
+			<strong>{data.options.faculty.find((person) => person.facultyProfileId === appointment.faculty_profile_id)?.fullName ?? data.options.faculty.find((person) => person.userId === appointment.user_id)?.fullName ?? 'Faculty record unavailable'}</strong>
 			<p>{data.options.colleges.find((college) => college.id === appointment.college_id)?.college_name ?? '—'} · {data.options.departments.find((department) => department.id === appointment.department_id)?.department_name ?? '—'}</p>
 		</div>
 

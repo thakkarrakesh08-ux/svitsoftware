@@ -28,8 +28,11 @@
 {#if successMessage === 'designation'}<div class="success error-banner" role="status">Designation created.</div>{/if}
 {#if successMessage === 'employment-type'}<div class="success error-banner" role="status">Employment type created.</div>{/if}
 
-<form method="POST" class="form-layout">
+{#if successMessage === 'designation-updated'}<div class="success error-banner" role="status">Designation updated.</div>{/if}
+{#if successMessage === 'employment-type-updated'}<div class="success error-banner" role="status">Employment type updated.</div>{/if}
+
+<form method="POST" action="?/save" class="form-layout">
 	<FacultyForm options={data.options} values={values} submitLabel="Save changes" idValue={String(data.faculty.id)} />
 </form>
 
-<FacultyMasters designations={data.options.designations} employmentTypes={data.options.employmentTypes} returnTo={`/admin/faculty/${data.faculty.id}/edit`} />
+<FacultyMasters designations={data.options.allDesignations} employmentTypes={data.options.allEmploymentTypes} colleges={data.options.colleges} returnTo={`/admin/faculty/${data.faculty.id}/edit`} />

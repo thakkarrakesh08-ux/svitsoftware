@@ -524,6 +524,68 @@ export async function setProfileActiveAction(event: RequestEvent) {
 	redirect(303, `/admin/users?success=${nextActive ? 'activated' : 'deactivated'}`);
 }
 
+export async function updateUserProfileAction(event: RequestEvent) {
+	const context = await formContext(event);
+	const formData = await event.request.formData();
+	const id = uuidOrNull(formData.get('id'));
+	const fullName = textField(formData, 'full_name');
+	const email = textField(formData, 'email');
+	const mobileNumber = textField(formData, 'mobile_number');
+	if (!id || !fullName) return fail(400, { error: 'User ID and full name are required.' });
+	if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fail(400, { error: 'Invalid email format.' });
+
+	let admin: SupabaseClient;
+	try {
+		admin = createSupabaseAdminClient();
+	} catch {
+		return fail(503, { error: 'Profile update is unavailable until the server Auth key is configured.' });
+	}
+
+	const result = await admin
+		.from('profiles')
+		.update({ full_name: fullName, email: email || null, mobile_number: mobileNumber || null })
+		.eq('id', id)
+		.select('id')
+		.maybeSingle();
+	if (result.error) return actionFail(result.error);
+	if (!result.data) return fail(404, { error: 'User profile not found.' });
+	redirect(303, '/admin/users?success=updated');
+}
+
+export async function deleteUserAction(event: RequestEvent) {
+	const context = await formContext(event);
+	const formData = await event.request.formData();
+	const id = uuidOrNull(formData.get('id'));
+	if (!id) return fail(400, { error: 'Invalid user.' });
+	if (id === context.user.id) return fail(400, { error: 'You cannot delete your own profile.' });
+
+	let admin: SupabaseClient;
+	try {
+		admin = createSupabaseAdminClient();
+	} catch {
+		return fail(503, { error: 'User deletion is unavailable until the server Auth key is configured.' });
+	}
+
+	const { error: membershipError } = await admin
+		.from('user_roles')
+		.delete()
+		.eq('user_id', id)
+		.eq('university_id', context.university.id);
+	if (membershipError) return actionFail(membershipError);
+
+	const { error: profileError } = await admin
+		.from('profiles')
+		.delete()
+		.eq('id', id);
+	if (profileError) return actionFail(profileError);
+
+	// Also delete the auth user
+	const { error: authError } = await admin.auth.admin.deleteUser(id);
+	if (authError) console.error(`Unable to delete Auth user ${id}: ${authError.message}`);
+
+	redirect(303, '/admin/users?success=deleted');
+}
+
 export async function createRoleAction(event: RequestEvent) {
 	const context = await formContext(event);
 	const formData = await event.request.formData();
