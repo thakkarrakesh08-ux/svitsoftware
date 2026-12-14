@@ -195,7 +195,7 @@
 								</td>
 							</tr>
 						{:else}
-							{#each user.memberships as membership (membership.id), membershipIndex}
+							{#each user.memberships as membership, membershipIndex (membership.id)}
 								<tr class:first-membership={membershipIndex === 0}>
 									<td>
 										{#if membershipIndex === 0}
@@ -221,34 +221,26 @@
 										</form>
 									</td>
 									<td>
-										{#if membershipIndex === 0}
-											<span class="status-pill" class:active={user.is_active} class:inactive={!user.is_active}>{user.is_active ? 'Active' : 'Inactive'}</span>
-											{#if user.must_change_password}<small class="cell-subtitle">Password setup required</small>{:else if user.account_status}<small class="cell-subtitle">{user.account_status}</small>{/if}
-										{:else}
-											<span style="color:#9ca3af">—</span>
-										{/if}
+										<span class="status-pill" class:active={user.is_active} class:inactive={!user.is_active}>{user.is_active ? 'Active' : 'Inactive'}</span>
+										{#if user.must_change_password}<small class="cell-subtitle">Password setup required</small>{:else if user.account_status}<small class="cell-subtitle">{user.account_status}</small>{/if}
 									</td>
 									<td>
-										{#if membershipIndex === 0}
-											<div style="display:flex;flex-wrap:wrap;gap:6px">
-												<form method="POST" action="?/sendPasswordReset">
-													<input type="hidden" name="user_id" value={user.id} />
-													<button class="secondary-button" type="submit" style="min-height:32px" disabled={!user.email} title={user.email ? 'Email a password reset link' : 'No email address is available'}><KeyRound size={14} /> Send reset link</button>
-												</form>
-												<form method="POST" action="?/setProfileActive" onsubmit={(e) => { if (user.is_active && !window.confirm(`Deactivate profile for ${user.full_name}?`)) e.preventDefault(); }}>
-													<input type="hidden" name="id" value={user.id} />
-													<input type="hidden" name="next_active" value={String(!user.is_active)} />
-													<button class="secondary-button" type="submit" style="min-height:32px"><Power size={14} /> {user.is_active ? 'Deactivate profile' : 'Activate profile'}</button>
-												</form>
-												<button class="secondary-button" type="button" onclick={() => startEdit(user)} style="min-height:32px"><Pencil size={14} /> Edit</button>
-												<form method="POST" action="?/deleteUser" onsubmit={(e) => { if (!window.confirm(`Delete user ${user.full_name}? This will remove all memberships and cannot be undone.`)) e.preventDefault(); }}>
-													<input type="hidden" name="id" value={user.id} />
-													<button class="secondary-button" type="submit" style="min-height:32px;color:#dc2626;border-color:#dc2626"><Trash2 size={14} /> Delete</button>
-												</form>
-											</div>
-										{:else}
-											<span style="color:#9ca3af">—</span>
-										{/if}
+										<div style="display:flex;flex-wrap:wrap;gap:6px">
+											<form method="POST" action="?/sendPasswordReset">
+												<input type="hidden" name="user_id" value={user.id} />
+												<button class="secondary-button" type="submit" style="min-height:32px" disabled={!user.email} title={user.email ? 'Email a password reset link' : 'No email address is available'}><KeyRound size={14} /> Send reset link</button>
+											</form>
+											<form method="POST" action="?/setProfileActive" onsubmit={(e) => { if (user.is_active && !window.confirm(`Deactivate profile for ${user.full_name}?`)) e.preventDefault(); }}>
+												<input type="hidden" name="id" value={user.id} />
+												<input type="hidden" name="next_active" value={String(!user.is_active)} />
+												<button class="secondary-button" type="submit" style="min-height:32px"><Power size={14} /> {user.is_active ? 'Deactivate profile' : 'Activate profile'}</button>
+											</form>
+											<button class="secondary-button" type="button" onclick={() => startEdit(user)} style="min-height:32px"><Pencil size={14} /> Edit</button>
+											<form method="POST" action="?/deleteUser" onsubmit={(e) => { if (!window.confirm(`Delete user ${user.full_name}? This will remove all memberships and cannot be undone.`)) e.preventDefault(); }}>
+												<input type="hidden" name="id" value={user.id} />
+												<button class="secondary-button" type="submit" style="min-height:32px;color:#dc2626;border-color:#dc2626"><Trash2 size={14} /> Delete</button>
+											</form>
+										</div>
 									</td>
 								</tr>
 							{/each}

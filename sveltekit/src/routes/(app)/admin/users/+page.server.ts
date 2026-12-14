@@ -11,6 +11,7 @@ import {
 	sendPasswordResetAction,
 	setMembershipActiveAction,
 	setProfileActiveAction,
+	setRoleActiveAction,
 	toggleRolePermissionAction,
 	updateUserProfileAction
 } from '../../../../lib/server/users';
