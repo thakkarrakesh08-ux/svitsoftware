@@ -54,8 +54,8 @@ test('API routes reject missing Supabase bearer tokens', async () => {
 });
 
 test('role gate accepts the four configured roles and denies an unknown role', () => {
-  const guard = allowRoles('admin', 'principal', 'hod', 'faculty');
-  for (const role of ['admin', 'principal', 'hod', 'faculty']) {
+  const guard = allowRoles('university_admin', 'principal', 'hod', 'faculty');
+  for (const role of ['university_admin', 'principal', 'hod', 'faculty']) {
     let continued = false;
     guard({ user: { role } }, {}, () => { continued = true; });
     assert.equal(continued, true, `${role} should be recognized`);

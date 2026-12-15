@@ -82,7 +82,6 @@ async function validateMembershipScope(
 
 export async function createUserAccountAction(event: RequestEvent) {
 	const context = await formContext(event);
-	event.setHeaders({ 'cache-control': 'private, no-store' });
 	const formData = await event.request.formData();
 	const parsed = z
 		.object({
@@ -228,7 +227,6 @@ export async function createUserAccountAction(event: RequestEvent) {
 
 export async function sendPasswordResetAction(event: RequestEvent) {
 	const context = await formContext(event);
-	event.setHeaders({ 'cache-control': 'private, no-store' });
 	const formData = await event.request.formData();
 	const userId = uuidOrNull(formData.get('user_id'));
 	if (!userId) return fail(400, { error: 'Select a valid user.' });

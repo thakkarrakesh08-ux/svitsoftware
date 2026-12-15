@@ -15,7 +15,10 @@
 	let editName = $state('');
 	let editCode = $state('');
 	let editWeight = $state('');
-	let editColor = $state('');
+	function normalizeHexColor(value: string | null | undefined, fallback = '#2563EB') {
+		return /^#[0-9A-Fa-f]{6}$/.test(value ?? '') ? (value as string).toUpperCase() : fallback;
+	}
+	let editColor = $state('#2563EB');
 	let editDescription = $state('');
 
 	const sev = editingId ? severities.find((s) => s.id === editingId) : null;
@@ -26,7 +29,7 @@
 		editName = '';
 		editCode = '';
 		editWeight = '';
-		editColor = '#d97706';
+		editColor = '#D97706';
 		editDescription = '';
 	}
 
@@ -36,7 +39,7 @@
 		editName = sevItem.name;
 		editCode = sevItem.code;
 		editWeight = String(sevItem.weight);
-		editColor = sevItem.color;
+		editColor = normalizeHexColor(sevItem.color, '#2563EB');
 		editDescription = sevItem.description ?? '';
 	}
 </script>

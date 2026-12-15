@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Activity, Building2, Clock3, Landmark, ShieldCheck } from '@lucide/svelte';
+	import { Activity, Building2, Clock3, Landmark, ShieldCheck, TriangleAlert, Trash2 } from '@lucide/svelte';
 	import { page } from '$app/state';
 	import UniversityForm from '../../../lib/UniversityForm.svelte';
 	import type { PageProps } from './$types';
@@ -7,6 +7,17 @@
 	let { data, form }: PageProps = $props();
 	let successMessage = $derived(page.url.searchParams.get('success'));
 	let warningMessage = $derived(page.url.searchParams.get('warning'));
+	let deleteName = $state('');
+
+	function confirmDelete(event: SubmitEvent) {
+		if (deleteName.trim() !== data.university.name) {
+			event.preventDefault();
+			return;
+		}
+		if (!window.confirm(`Permanently delete ${data.university.name}? This cannot be undone.`)) {
+			event.preventDefault();
+		}
+	}
 
 	function formatDate(value: string) {
 		return new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value));
@@ -61,6 +72,31 @@
 <section class="university-edit-section">
 	<div class="section-heading"><span class="form-section-icon"><Building2 size={17} /></span><div><h2>Edit university profile</h2><p>Changes are restricted to this university's Super Admin.</p></div></div>
 	<UniversityForm university={data.university} logoUrl={data.logoUrl} errorMessage={undefined} />
+</section>
+
+<section class="panel danger-zone-panel">
+	<header class="panel-header">
+		<div>
+			<h2>Delete university profile</h2>
+			<p>Permanently removes this university and its tenant data. This cannot be undone.</p>
+		</div>
+		<TriangleAlert size={18} color="#b42318" />
+	</header>
+	<div class="panel-body">
+		<div class="danger-zone-copy">
+			<p><strong>Before deleting:</strong> make sure you have exported any records you need. Deleting the university removes its colleges, memberships, and scoped records that depend on it.</p>
+			<p>Type <strong>{data.university.name}</strong> to confirm.</p>
+		</div>
+		<form class="danger-zone-form" method="POST" action="?/delete" onsubmit={confirmDelete}>
+			<label class="form-field">
+				<span>University name confirmation</span>
+				<input name="confirm_name" bind:value={deleteName} autocomplete="off" spellcheck="false" placeholder={data.university.name} required />
+			</label>
+			<button class="danger-button" type="submit" disabled={deleteName.trim() !== data.university.name}>
+				<Trash2 size={15} /> Delete university profile
+			</button>
+		</form>
+	</div>
 </section>
 
 <section class="panel university-audit-panel">

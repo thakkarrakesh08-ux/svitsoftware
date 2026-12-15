@@ -1,5 +1,6 @@
 <script lang="ts">
   import { goto } from '$app/navigation';
+  import { enhance } from '$app/forms';
   import type { PageProps } from './$types';
 
   let { data }: PageProps = $props();

@@ -17,6 +17,9 @@
 		<h1>Welcome back</h1>
 		<p class="muted">Sign in with your provisioned Super Admin account.</p>
 
+		{#if data.notice}
+			<div class="success" role="status">{data.notice}</div>
+		{/if}
 		{#if form?.error}
 			<div class="alert" role="alert">{form.error}</div>
 		{/if}

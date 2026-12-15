@@ -33,10 +33,21 @@ import {
 	let role = $derived(data.role);
 	let mobileNavOpen = $state(false);
 	let currentPath = $derived(page.url.pathname);
+	const workspaceOptions = $derived.by(() => {
+		const byUniversity = new Map<string, (typeof data.roleAssignments)[number]>();
+		for (const assignment of data.roleAssignments) {
+			if (assignment.role !== 'university_admin' || !assignment.universityName) continue;
+			const existing = byUniversity.get(assignment.universityId);
+			if (!existing || assignment.id === data.selectedRoleId) {
+				byUniversity.set(assignment.universityId, assignment);
+			}
+		}
+		return [...byUniversity.values()];
+	});
 
 	const primaryNavigation = $derived([
 		{ label: 'Dashboard', href: role === 'hod' ? '/hod/dashboard' : '/dashboard', Icon: LayoutDashboard, available: true },
-		{ label: 'University', href: '/university', Icon: Building2, available: true },
+		{ label: 'University', href: '/university', Icon: Building2, available: role === 'university_admin' },
 		{ label: 'Colleges', href: '/admin/colleges', Icon: GraduationCap, available: true },
 		{ label: 'Academic Structure', href: '/admin/academic-structure', Icon: CalendarDays, available: true },
 		{ label: 'Departments', href: '/admin/departments', Icon: GitBranch, available: true },
@@ -88,21 +99,23 @@ import {
 		<div class="tenant-chip">
 			<span class="tenant-icon"><Building2 size={17} /></span>
 			<span class="tenant-copy"><small>WORKSPACE</small><strong>{data.university.name}</strong></span>
-			{#if data.roleAssignments.length > 1}
+			{#if workspaceOptions.length > 1}
 				<ChevronDown size={15} />
 			{/if}
 		</div>
 
-		{#if data.roleAssignments.length > 1}
+		{#if workspaceOptions.length > 1}
 			<form class="workspace-switch" action="/auth/select-university" method="POST">
 				<label for="role-assignment">University workspace</label>
 				<select
 					id="role-assignment"
 					name="roleAssignmentId"
-					value={data.selectedRoleId}
+					value={workspaceOptions.some((a) => a.id === data.selectedRoleId)
+						? data.selectedRoleId
+						: (workspaceOptions.find((a) => a.universityId === data.university.id)?.id ?? data.selectedRoleId)}
 					onchange={(event) => event.currentTarget.form?.requestSubmit()}
 				>
-					{#each data.roleAssignments as assignment (assignment.id)}
+					{#each workspaceOptions as assignment (assignment.id)}
 						<option value={assignment.id}>{assignment.universityName}</option>
 					{/each}
 				</select>
@@ -112,14 +125,16 @@ import {
 		<div class="nav-label">WORKSPACE</div>
 		<nav aria-label="Main navigation">
 			{#each primaryNavigation as item (item.href)}
-				<a
-					class:active={currentPath === item.href || (item.href !== '/dashboard' && currentPath.startsWith(item.href + '/'))}
-					href={item.href}
-					onclick={() => (mobileNavOpen = false)}
-				>
-					<item.Icon size={18} strokeWidth={1.8} />
-					<span>{item.label}</span>
-				</a>
+				{#if item.available}
+					<a
+						class:active={currentPath === item.href || (item.href !== '/dashboard' && currentPath.startsWith(item.href + '/'))}
+						href={item.href}
+						onclick={() => (mobileNavOpen = false)}
+					>
+						<item.Icon size={18} strokeWidth={1.8} />
+						<span>{item.label}</span>
+					</a>
+				{/if}
 			{/each}
 		</nav>
 

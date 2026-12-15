@@ -358,36 +358,36 @@ api.patch('/attendance/corrections/:id', allowRoles('hod', 'principal', 'univers
 });
 
 api.patch('/students/:id', allowRoles('university_admin', 'principal', 'hod'), async (req, res, next) => {
-      try {
-        const id = parse(studentId, req.params.id);
-        const input = parse(updateStudent, req.body);
-        const { data, error } = await req.supabase.from('students').update(input)
-          .eq('id', id)
-          .select('id, class_id, roll_number, full_name, enrollment_number, is_active')
-          .maybeSingle();
-        if (error) throw error;
-        if (!data) return res.status(404).json({ error: 'Student not found or inaccessible.' });
-        res.json({ student: data });
-      } catch (error) {
-        next(error);
-      }
-    });
+  try {
+    const id = parse(studentId, req.params.id);
+    const input = parse(updateStudent, req.body);
+    const { data, error } = await req.supabase.from('students').update(input)
+      .eq('id', id)
+      .select('id, class_id, roll_number, full_name, enrollment_number, is_active')
+      .maybeSingle();
+    if (error) throw error;
+    if (!data) return res.status(404).json({ error: 'Student not found or inaccessible.' });
+    res.json({ student: data });
+  } catch (error) {
+    next(error);
+  }
+});
 
 api.patch('/faculty/:id', allowRoles('university_admin', 'principal', 'hod'), async (req, res, next) => {
-      try {
-        const id = parse(facultyId, req.params.id);
-        const input = parse(updateFaculty, req.body);
-        const { data, error } = await req.supabase.from('faculty').update(input)
-          .eq('profile_id', id)
-          .select('profile_id, employee_number, profiles!inner(full_name, department_id)')
-          .maybeSingle();
-        if (error) throw error;
-        if (!data) return res.status(404).json({ error: 'Faculty record not found or inaccessible.' });
-        res.json({ faculty: data });
-      } catch (error) {
-        next(error);
-      }
-    });
+  try {
+    const id = parse(facultyId, req.params.id);
+    const input = parse(updateFaculty, req.body);
+    const { data, error } = await req.supabase.from('faculty').update(input)
+      .eq('profile_id', id)
+      .select('profile_id, employee_number, profiles!inner(full_name, department_id)')
+      .maybeSingle();
+    if (error) throw error;
+    if (!data) return res.status(404).json({ error: 'Faculty record not found or inaccessible.' });
+    res.json({ faculty: data });
+  } catch (error) {
+    next(error);
+  }
+});
 
 api.get('/faculty-attendance', async (req, res, next) => {
       try {
@@ -529,19 +529,19 @@ api.get('/notifications', async (req, res, next) => {
       res.json({ notifications: data });
     });
 
-    api.post('/notifications', allowRoles('hod', 'principal', 'university_admin'), async (req, res, next) => {
-      try {
-        const input = parse(createNotification, req.body);
-        const { data, error } = await req.supabase.from('notifications')
-          .insert({ ...input, sender_id: req.user.id })
-          .select('id, department_id, recipient_id, title, message, created_at')
-          .single();
-        if (error) throw error;
-        res.status(201).json({ notification: data });
-      } catch (error) {
-        next(error);
-      }
-    });
+api.post('/notifications', allowRoles('hod', 'principal', 'university_admin'), async (req, res, next) => {
+  try {
+    const input = parse(createNotification, req.body);
+    const { data, error } = await req.supabase.from('notifications')
+      .insert({ ...input, sender_id: req.user.id })
+      .select('id, department_id, recipient_id, title, message, created_at')
+      .single();
+    if (error) throw error;
+    res.status(201).json({ notification: data });
+  } catch (error) {
+    next(error);
+  }
+});
 
 api.patch('/notifications/:id/receipt', async (req, res, next) => {
       try {

@@ -1,6 +1,7 @@
 import { fail, redirect } from '@sveltejs/kit';
 import type { RequestEvent } from '@sveltejs/kit';
-import { assertSameOrigin, requireSuperAdmin } from './admin';
+import { assertSameOrigin, requireSuperAdmin, ROLE_COOKIE } from './admin';
+import { isUnauthenticatedAuthError } from './auth-session';
 import {
 	normalizeOptional,
 	removeBrandImage,
@@ -8,6 +9,7 @@ import {
 	validateBrandImage
 } from './college-management';
 import { universitySchema } from './schemas';
+import { clearSupabaseAuthCookies } from './supabase';
 
 const universityFields = [
 	'name',
@@ -122,4 +124,48 @@ export async function saveUniversityAction(event: RequestEvent) {
 		}
 	}
 	redirect(303, `/university?success=updated${warning}`);
+}
+
+export async function deleteUniversityAction(event: RequestEvent) {
+	assertSameOrigin(event);
+	const context = await requireSuperAdmin(event);
+	const formData = await event.request.formData();
+	const confirmName = formData.get('confirm_name');
+	if (typeof confirmName !== 'string' || confirmName.trim() !== context.university.name) {
+		return fail(400, {
+			error: 'Type the exact university name to confirm permanent deletion.'
+		});
+	}
+
+	const logoPath = context.university.logo_path;
+	const { data, error: deleteError } = await context.supabase
+		.from('universities')
+		.delete()
+		.eq('id', context.university.id)
+		.select('id')
+		.maybeSingle();
+	if (deleteError) {
+		console.error(`Unable to delete university profile: ${deleteError.message}`);
+		if (deleteError.code === '23503') {
+			return fail(409, {
+				error:
+					'This university cannot be deleted because related records still reference it. Remove dependent records first, or deactivate the university instead.'
+			});
+		}
+		return fail(500, { error: 'Unable to delete the university profile. Please try again.' });
+	}
+	if (!data) return fail(404, { error: 'University profile not found.' });
+
+	const cleanupError = await removeBrandImage(context.supabase, logoPath);
+	if (cleanupError) {
+		console.error(`Unable to remove deleted university logo "${logoPath}": ${cleanupError}`);
+	}
+
+	const { error: signOutError } = await event.locals.supabase.auth.signOut();
+	if (signOutError && !isUnauthenticatedAuthError(signOutError)) {
+		console.error(`Unable to end session after university deletion: ${signOutError.message}`);
+	}
+	if (signOutError) clearSupabaseAuthCookies(event.cookies);
+	event.cookies.delete(ROLE_COOKIE, { path: '/' });
+	redirect(303, '/login?reason=university-deleted');
 }

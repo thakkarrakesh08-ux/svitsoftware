@@ -229,7 +229,10 @@ export async function signedLogoUrl(
 	const { data, error: signedUrlError } = await supabase.storage
 		.from('college-assets')
 		.createSignedUrl(path, SIGNED_IMAGE_LIFETIME_SECONDS);
-	if (signedUrlError) error(502, `Unable to access the private logo: ${signedUrlError.message}`);
+	if (signedUrlError) {
+		console.warn(`Unable to access the private logo: ${signedUrlError.message}`);
+		return null;
+	}
 	return data.signedUrl;
 }
 

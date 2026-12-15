@@ -269,12 +269,7 @@ export const load: PageServerLoad = async (event) => {
 
 	return {
 		department: department.data,
-		permissions: {
-			...permissions,
-			faculty: permissions.faculty,
-			attendance: permissions.attendance,
-			students: permissions.students
-		},
+		permissions: permissions as Record<string, boolean>,
 		metrics: {
 			faculty: permissions.faculty ? facultyRows.length : null,
 			students: countOf(studentCountResult, 'department students'),

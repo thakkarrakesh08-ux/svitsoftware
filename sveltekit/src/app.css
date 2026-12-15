@@ -561,3 +561,12 @@ tbody tr:last-child td { border-bottom: 0; }
 	.main-shell { margin-left: 0; width: 100%; }
 	.page-content { max-width: none; padding: 10px; }
 }
+
+/* danger zone */
+.danger-zone-panel { border-color: #f2c6c2; }
+.danger-zone-panel .panel-header h2 { color: #9f1f17; }
+.danger-zone-copy { display: grid; gap: 8px; color: #5f4a48; font-size: 13px; margin-bottom: 14px; }
+.danger-zone-copy p { margin: 0; line-height: 1.55; }
+.danger-zone-form { display: grid; gap: 14px; max-width: 520px; }
+.danger-zone-form .danger-button { justify-self: start; }
+.danger-button[disabled] { opacity: 0.55; cursor: not-allowed; }

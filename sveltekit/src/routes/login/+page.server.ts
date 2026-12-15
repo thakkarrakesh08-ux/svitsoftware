@@ -22,7 +22,12 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		error(503, 'Unable to verify the Supabase session.');
 	}
 	if (data.user) redirect(303, '/dashboard');
-	return { redirectTo: safeDestination(url.searchParams.get('redirectTo')) };
+	const reason = url.searchParams.get('reason');
+	const notice =
+		reason === 'university-deleted'
+			? 'University profile deleted. Sign in with another provisioned account if you need access.'
+			: '';
+	return { redirectTo: safeDestination(url.searchParams.get('redirectTo')), notice };
 };
 
 export const actions: Actions = {

@@ -67,12 +67,14 @@ const profileRowSchema = z.object({
 	id: z.string().uuid(),
 	full_name: z.string(),
 	is_active: z.boolean(),
-	account_status: z.string()
+	account_status: z.string(),
+	must_change_password: z.boolean().nullable().optional()
 });
 const facultyRoleRowSchema = z.object({
 	user_id: z.string().uuid(),
 	college_id: z.string().uuid(),
-	department_id: z.string().uuid()
+	department_id: z.string().uuid(),
+	is_active: z.boolean()
 });
 
 const dateSchema = z.string().refine((value) => {
@@ -121,10 +123,9 @@ async function loadOptions(context: PortalContext) {
 			.order('department_name'),
 		context.supabase
 			.from('user_roles')
-			.select('user_id, college_id, department_id')
+			.select('user_id, college_id, department_id, is_active')
 			.eq('university_id', context.university.id)
 			.eq('role', 'faculty')
-			.eq('is_active', true)
 			.or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`),
 		context.supabase
 			.from('faculty_profiles')
@@ -158,7 +159,7 @@ async function loadOptions(context: PortalContext) {
 	if (userIds.length) {
 		const profilesResult = await context.supabase
 			.from('profiles')
-			.select('id, full_name, is_active, account_status')
+			.select('id, full_name, is_active, account_status, must_change_password')
 			.in('id', userIds);
 		if (profilesResult.error) error(503, `Unable to load Faculty accounts: ${profilesResult.error.message}`);
 		const parsedProfiles = z.array(profileRowSchema).safeParse(profilesResult.data);
@@ -167,22 +168,21 @@ async function loadOptions(context: PortalContext) {
 	}
 
 	const profilesById = new Map(profiles.map((profile) => [profile.id, profile]));
-	const activeProfileIds = new Set(
-		profiles
-			.filter((profile) => profile.is_active && profile.account_status === 'active')
-			.map((profile) => profile.id)
-	);
+	const profileById = (id: string | null) => (id ? profilesById.get(id) ?? null : null);
 
-	// Active Faculty logins, grouped by their college membership.
-	const memberships = new Map<string, { userId: string; collegeId: string; departmentIds: Set<string> }>();
+	// Faculty logins, grouped by their college membership. Include inactive role
+	// rows so the UI can explain "not selectable" instead of showing an empty list.
+	const memberships = new Map<string, { userId: string; collegeId: string; departmentIds: Set<string>; hasActiveRole: boolean }>();
 	for (const role of facultyRoles.data) {
 		const key = `${role.user_id}:${role.college_id}`;
 		const membership = memberships.get(key) ?? {
 			userId: role.user_id,
 			collegeId: role.college_id,
-			departmentIds: new Set<string>()
+			departmentIds: new Set<string>(),
+			hasActiveRole: false
 		};
 		membership.departmentIds.add(role.department_id);
+		membership.hasActiveRole = membership.hasActiveRole || role.is_active;
 		memberships.set(key, membership);
 	}
 
@@ -221,7 +221,7 @@ async function loadOptions(context: PortalContext) {
 	};
 
 	for (const membership of memberships.values()) {
-		const userProfile = profilesById.get(membership.userId);
+		const userProfile = profileById(membership.userId);
 		const key = `${membership.userId}:${membership.collegeId}`;
 		const facultyProfile = facultyByUserCollege.get(key) ?? null;
 		const base = {
@@ -237,8 +237,23 @@ async function loadOptions(context: PortalContext) {
 		};
 		// A login with an active Faculty role is sufficient; a linked Faculty
 		// master record only contributes the employee code and full name.
-		if (userProfile && activeProfileIds.has(userProfile.id)) {
-			addCandidate({ ...base, eligible: true, reason: null });
+		// Newly provisioned accounts keep the Faculty role inactive until the
+		// password setup completes, but they should still be selectable for HOD
+		// appointment planning.
+		const accountReady = Boolean(
+			userProfile &&
+				userProfile.is_active &&
+				(userProfile.account_status === 'active' || userProfile.must_change_password)
+		);
+		if (userProfile && (membership.hasActiveRole || accountReady)) {
+			addCandidate({
+				...base,
+				eligible: true,
+				reason:
+					!membership.hasActiveRole && userProfile.must_change_password
+						? 'Password setup is pending; the Faculty role will activate after setup.'
+						: null
+			});
 			for (const id of facultyIdsByUserCollege.get(key) ?? []) usedFacultyIds.add(id);
 			continue;
 		}
@@ -249,7 +264,9 @@ async function loadOptions(context: PortalContext) {
 				? 'The linked login account no longer exists.'
 				: !userProfile.is_active
 					? 'The linked login account is inactive.'
-					: 'The linked login account has not completed password setup.'
+					: !membership.hasActiveRole
+						? 'The Faculty role is inactive for this college.'
+						: 'The linked login account has not completed password setup.'
 		});
 		for (const id of facultyIdsByUserCollege.get(key) ?? []) usedFacultyIds.add(id);
 	}

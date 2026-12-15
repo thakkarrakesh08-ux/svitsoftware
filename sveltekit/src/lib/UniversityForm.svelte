@@ -29,11 +29,15 @@
 		errorMessage?: string;
 	} = $props();
 
+	function normalizeHexColor(value: string | null | undefined, fallback: string) {
+		return /^#[0-9A-Fa-f]{6}$/.test(value ?? '') ? (value as string).toUpperCase() : fallback;
+	}
+
 	let previewUrl = $state(untrack(() => logoUrl));
 	let fileError = $state('');
 	let previewName = $state(untrack(() => university.name));
-	let primaryColor = $state(untrack(() => university.primary_theme_color));
-	let secondaryColor = $state(untrack(() => university.secondary_theme_color));
+	let primaryColor = $state(untrack(() => normalizeHexColor(university.primary_theme_color, '#142B4A')));
+	let secondaryColor = $state(untrack(() => normalizeHexColor(university.secondary_theme_color, '#3D6F9F')));
 
 	function previewImage(event: Event) {
 		const input = event.currentTarget as HTMLInputElement;

@@ -2,7 +2,7 @@ import { error } from '@sveltejs/kit';
 import { z } from 'zod';
 import type { Actions, PageServerLoad } from './$types';
 import { requireSuperAdmin } from '../../../lib/server/admin';
-import { saveUniversityAction } from '../../../lib/server/university-actions';
+import { deleteUniversityAction, saveUniversityAction } from '../../../lib/server/university-actions';
 import { signedLogoUrl } from '../../../lib/server/college-management';
 
 const auditRowsSchema = z.array(
@@ -47,5 +47,6 @@ export const load: PageServerLoad = async (event) => {
 };
 
 export const actions: Actions = {
-	save: saveUniversityAction
+	save: saveUniversityAction,
+	delete: deleteUniversityAction
 };
